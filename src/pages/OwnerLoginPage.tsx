@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { AlertCircle, KeyRound, Lock, ShieldCheck, Smartphone } from 'lucide-react';
+import { AlertCircle, KeyRound, Lock, ShieldCheck } from 'lucide-react';
 import { useStudio } from '../context/StudioContext';
 import {
   formatFirebaseAuthError,
@@ -186,18 +186,19 @@ export const OwnerLoginPage: React.FC = () => {
             {loading ? 'Verifying Owner Access...' : 'Sign In with Authorised Google Account'}
           </button>
 
-          <button
-            type="button"
-            disabled={loading}
-            onClick={() => void handleGoogleRedirectLogin()}
-            className="w-full py-2.5 px-4 bg-[#F7F2E8] border border-[#B99A54]/60 text-[#214B38] rounded-xl text-xs font-semibold hover:bg-[#E9E0D0] disabled:opacity-60 transition-colors"
-          >
-            Popup not opening? Sign in via Redirect
-          </button>
+          {errorMsg && errorMsg.toLowerCase().includes('popup') && (
+            <button
+              type="button"
+              disabled={loading}
+              onClick={() => void handleGoogleRedirectLogin()}
+              className="w-full py-2.5 px-4 bg-[#F7F2E8] border border-[#B99A54]/60 text-[#214B38] rounded-xl text-xs font-semibold hover:bg-[#E9E0D0] disabled:opacity-60 transition-colors"
+            >
+              Try Full-Page Redirect Sign-In
+            </button>
+          )}
 
           <p className="text-[11px] text-center text-[#4A5D52]">
-            Verified Owner Emails: <span className="font-medium">twinklenayak9861@gmail.com</span>{' '}
-            &amp; <span className="font-medium">twinkle.art.studio.78@gmail.com</span>
+            Authorised studio Google accounts only. Verified privately on the server.
           </p>
         </div>
 
@@ -248,20 +249,6 @@ export const OwnerLoginPage: React.FC = () => {
               </button>
             </form>
           )}
-        </div>
-
-        {/* Honest Mobile OTP Transparency Notice */}
-        <div className="bg-[#F7F2E8] border border-[#B99A54]/40 rounded-xl p-3.5 text-[11px] text-[#4A5D52] space-y-1.5">
-          <p className="font-semibold text-[#214B38] flex items-center gap-1.5">
-            <Smartphone className="h-3.5 w-3.5 text-[#743638]" />
-            About Owner Mobile Numbers (+91 9861209628 &amp; +91 8480339675)
-          </p>
-          <p>
-            Both numbers are registered in the server-verified owner allowlist. Because free
-            Starter Tier hosting does not include paid SMS OTP delivery in India, fake OTP is
-            never simulated—please use Google Sign-In above with either of your two owner emails
-            for instant free access.
-          </p>
         </div>
 
         <div className="text-center">

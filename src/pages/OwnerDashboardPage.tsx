@@ -720,7 +720,7 @@ export const OwnerDashboardPage: React.FC = () => {
           </div>
         )}
 
-        {!hasFirestoreCatalog && (
+        {(!hasFirestoreCatalog || allProductsForOwner.length === 0) && (
           <div className="bg-white border-2 border-[#B99A54] rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div className="space-y-1">
               <h2 className="font-display text-2xl font-bold text-[#214B38] flex items-center gap-2">

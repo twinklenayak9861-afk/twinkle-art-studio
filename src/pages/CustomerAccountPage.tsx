@@ -226,14 +226,16 @@ export const CustomerAccountPage: React.FC<CustomerAccountPageProps> = ({
               {signingIn ? 'Opening Google Sign-In...' : 'Continue with Google'}
             </button>
 
-            <button
-              type="button"
-              disabled={signingIn}
-              onClick={() => void handleCustomerRedirectLogin()}
-              className="w-full py-2.5 px-4 bg-[#F7F2E8] border border-[#B99A54]/60 text-[#214B38] rounded-xl text-xs font-semibold hover:bg-[#E9E0D0] disabled:opacity-60 transition-colors"
-            >
-              Popup not opening? Sign in via Redirect
-            </button>
+            {authError && authError.toLowerCase().includes('popup') && (
+              <button
+                type="button"
+                disabled={signingIn}
+                onClick={() => void handleCustomerRedirectLogin()}
+                className="w-full py-2.5 px-4 bg-[#F7F2E8] border border-[#B99A54]/60 text-[#214B38] rounded-xl text-xs font-semibold hover:bg-[#E9E0D0] disabled:opacity-60 transition-colors"
+              >
+                Try Full-Page Redirect Sign-In
+              </button>
+            )}
           </div>
 
           <p className="text-xs text-[#4A5D52]">
