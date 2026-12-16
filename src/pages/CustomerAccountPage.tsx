@@ -11,6 +11,7 @@ import {
   where,
 } from 'firebase/firestore';
 import {
+  AlertCircle,
   CheckCircle2,
   LogOut,
   MessageCircle,
@@ -21,7 +22,13 @@ import {
 } from 'lucide-react';
 import { useStudio } from '../context/StudioContext';
 import { buildWhatsAppUrl, formatInr } from '../data/studioDefaults';
-import { db, handleFirestoreError, OperationType } from '../lib/firebase';
+import {
+  db,
+  formatFirebaseAuthError,
+  handleFirestoreError,
+  OperationType,
+  signInWithGoogleRedirect,
+} from '../lib/firebase';
 import type { CustomOrder, Order } from '../types/studio';
 
 interface CustomerAccountPageProps {
@@ -62,6 +69,8 @@ export const CustomerAccountPage: React.FC<CustomerAccountPageProps> = ({
   const [customOrders, setCustomOrders] = useState<CustomOrder[]>([]);
   const [loadingOrders, setLoadingOrders] = useState(false);
   const [customRefPreviews, setCustomRefPreviews] = useState<Record<string, string>>({});
+  const [signingIn, setSigningIn] = useState(false);
+  const [authError, setAuthError] = useState<string | null>(null);
 
   useEffect(() => {
     setActiveTab(defaultTab);
@@ -162,6 +171,29 @@ export const CustomerAccountPage: React.FC<CustomerAccountPageProps> = ({
     );
   }
 
+  const handleCustomerGoogleLogin = async () => {
+    setAuthError(null);
+    setSigningIn(true);
+    try {
+      await signInCustomerWithGoogle();
+    } catch (err) {
+      setAuthError(formatFirebaseAuthError(err));
+    } finally {
+      setSigningIn(false);
+    }
+  };
+
+  const handleCustomerRedirectLogin = async () => {
+    setAuthError(null);
+    setSigningIn(true);
+    try {
+      await signInWithGoogleRedirect();
+    } catch (err) {
+      setAuthError(formatFirebaseAuthError(err));
+      setSigningIn(false);
+    }
+  };
+
   if (!firebaseUser) {
     return (
       <div className="max-w-md mx-auto px-4 py-14">
@@ -176,16 +208,47 @@ export const CustomerAccountPage: React.FC<CustomerAccountPageProps> = ({
               submit verified artwork reviews.
             </p>
           </div>
-          <button
-            type="button"
-            onClick={() => void signInCustomerWithGoogle()}
-            className="w-full py-3 px-4 bg-[#214B38] text-[#F7F2E8] rounded-xl text-sm font-semibold hover:bg-[#193A2B] transition-colors"
-          >
-            Continue with Google
-          </button>
+
+          {authError && (
+            <div className="p-3.5 rounded-xl bg-[#743638]/10 border border-[#743638]/35 text-xs text-[#743638] text-left flex items-start gap-2">
+              <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" />
+              <span>{authError}</span>
+            </div>
+          )}
+
+          <div className="space-y-2.5">
+            <button
+              type="button"
+              disabled={signingIn}
+              onClick={() => void handleCustomerGoogleLogin()}
+              className="w-full py-3 px-4 bg-[#214B38] text-[#F7F2E8] rounded-xl text-sm font-semibold hover:bg-[#193A2B] disabled:opacity-60 transition-colors"
+            >
+              {signingIn ? 'Opening Google Sign-In...' : 'Continue with Google'}
+            </button>
+
+            <button
+              type="button"
+              disabled={signingIn}
+              onClick={() => void handleCustomerRedirectLogin()}
+              className="w-full py-2.5 px-4 bg-[#F7F2E8] border border-[#B99A54]/60 text-[#214B38] rounded-xl text-xs font-semibold hover:bg-[#E9E0D0] disabled:opacity-60 transition-colors"
+            >
+              Popup not opening? Sign in via Redirect
+            </button>
+          </div>
+
           <p className="text-xs text-[#4A5D52]">
             Browsing the shop never requires an account.
           </p>
+
+          <div className="pt-2 border-t border-[#E9E0D0]">
+            <button
+              type="button"
+              onClick={() => navigate('/owner-login')}
+              className="text-xs font-semibold text-[#743638] hover:underline"
+            >
+              Studio Owner? Go to Owner Login
+            </button>
+          </div>
         </div>
       </div>
     );

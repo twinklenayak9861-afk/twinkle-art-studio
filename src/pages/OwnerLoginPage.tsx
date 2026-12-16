@@ -2,9 +2,11 @@ import React, { useEffect, useState } from 'react';
 import { AlertCircle, KeyRound, Lock, ShieldCheck, Smartphone } from 'lucide-react';
 import { useStudio } from '../context/StudioContext';
 import {
+  formatFirebaseAuthError,
   requestPasswordReset,
   signInWithEmail,
   signInWithGooglePopup,
+  signInWithGoogleRedirect,
 } from '../lib/firebase';
 import { BrandLogo } from '../components/BrandLogo';
 
@@ -47,10 +49,20 @@ export const OwnerLoginPage: React.FC = () => {
         );
       }
     } catch (err) {
-      setErrorMsg(
-        err instanceof Error ? err.message : 'Google Sign-In was cancelled or failed.',
-      );
+      setErrorMsg(formatFirebaseAuthError(err));
     } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleGoogleRedirectLogin = async () => {
+    setErrorMsg(null);
+    setResetMsg(null);
+    setLoading(true);
+    try {
+      await signInWithGoogleRedirect();
+    } catch (err) {
+      setErrorMsg(formatFirebaseAuthError(err));
       setLoading(false);
     }
   };
@@ -172,6 +184,15 @@ export const OwnerLoginPage: React.FC = () => {
           >
             <ShieldCheck className="h-4 w-4 text-[#B99A54]" />
             {loading ? 'Verifying Owner Access...' : 'Sign In with Authorised Google Account'}
+          </button>
+
+          <button
+            type="button"
+            disabled={loading}
+            onClick={() => void handleGoogleRedirectLogin()}
+            className="w-full py-2.5 px-4 bg-[#F7F2E8] border border-[#B99A54]/60 text-[#214B38] rounded-xl text-xs font-semibold hover:bg-[#E9E0D0] disabled:opacity-60 transition-colors"
+          >
+            Popup not opening? Sign in via Redirect
           </button>
 
           <p className="text-[11px] text-center text-[#4A5D52]">

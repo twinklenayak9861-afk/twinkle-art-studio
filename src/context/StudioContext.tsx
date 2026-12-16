@@ -15,6 +15,7 @@ import {
 } from 'firebase/firestore';
 import {
   auth,
+  completeGoogleRedirectSignIn,
   db,
   handleFirestoreError,
   OperationType,
@@ -212,6 +213,7 @@ export const StudioProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   }, []);
 
   useEffect(() => {
+    void completeGoogleRedirectSignIn();
     const unsubscribe = onAuthStateChanged(auth, async (user) => {
       setFirebaseUser(user);
       if (user) {
