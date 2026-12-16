@@ -1,0 +1,404 @@
+import 'dotenv/config';
+import express from 'express';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import QRCode from 'qrcode';
+import { createRemoteJWKSet, jwtVerify } from 'jose';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+
+interface FirebaseAppletConfig {
+  projectId: string;
+  firestoreDatabaseId?: string;
+}
+
+const configPath = path.resolve(__dirname, 'firebase-applet-config.json');
+let firebaseConfig: FirebaseAppletConfig = { projectId: '' };
+if (fs.existsSync(configPath)) {
+  firebaseConfig = JSON.parse(fs.readFileSync(configPath, 'utf-8')) as FirebaseAppletConfig;
+}
+
+const PROJECT_ID = firebaseConfig.projectId || process.env.FIREBASE_PROJECT_ID || '';
+const DATABASE_ID = firebaseConfig.firestoreDatabaseId || '(default)';
+
+const OWNER_EMAILS = new Set([
+  'twinklenayak9861@gmail.com',
+  'twinkle.art.studio.78@gmail.com',
+]);
+
+const OWNER_PHONES = new Set([
+  '+919861209628',
+  '+918480339675',
+]);
+
+const FIREBASE_JWKS = createRemoteJWKSet(
+  new URL('https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com'),
+);
+
+interface VerifiedSession {
+  authenticated: boolean;
+  uid: string | null;
+  email: string | null;
+  emailVerified: boolean;
+  phoneNumber: string | null;
+  isOwner: boolean;
+  studioOwnerId: string | null;
+  role: 'owner' | 'customer' | 'guest';
+}
+
+async function verifyBearerToken(authHeader?: string): Promise<VerifiedSession> {
+  if (!authHeader || !authHeader.startsWith('Bearer ') || !PROJECT_ID) {
+    return {
+      authenticated: false,
+      uid: null,
+      email: null,
+      emailVerified: false,
+      phoneNumber: null,
+      isOwner: false,
+      studioOwnerId: null,
+      role: 'guest',
+    };
+  }
+
+  const token = authHeader.slice('Bearer '.length).trim();
+  if (!token) {
+    return {
+      authenticated: false,
+      uid: null,
+      email: null,
+      emailVerified: false,
+      phoneNumber: null,
+      isOwner: false,
+      studioOwnerId: null,
+      role: 'guest',
+    };
+  }
+
+  try {
+    const { payload } = await jwtVerify(token, FIREBASE_JWKS, {
+      issuer: `https://securetoken.google.com/${PROJECT_ID}`,
+      audience: PROJECT_ID,
+    });
+
+    const uid = typeof payload.sub === 'string' ? payload.sub : null;
+    const email = typeof payload.email === 'string' ? payload.email.toLowerCase() : null;
+    const emailVerified = payload.email_verified === true;
+    const phoneNumber = typeof payload.phone_number === 'string' ? payload.phone_number : null;
+
+    const isOwner = Boolean(
+      (email && emailVerified && OWNER_EMAILS.has(email)) ||
+      (phoneNumber && OWNER_PHONES.has(phoneNumber)),
+    );
+
+    return {
+      authenticated: Boolean(uid),
+      uid,
+      email,
+      emailVerified,
+      phoneNumber,
+      isOwner,
+      studioOwnerId: isOwner ? 'twinkle_art_studio_owner' : null,
+      role: isOwner ? 'owner' : 'customer',
+    };
+  } catch {
+    return {
+      authenticated: false,
+      uid: null,
+      email: null,
+      emailVerified: false,
+      phoneNumber: null,
+      isOwner: false,
+      studioOwnerId: null,
+      role: 'guest',
+    };
+  }
+}
+
+function resolvePublicBaseUrl(req: express.Request): string {
+  const proto = (req.headers['x-forwarded-proto'] as string)?.split(',')[0]?.trim() || req.protocol || 'https';
+  const reqHost = (req.headers['x-forwarded-host'] as string)?.split(',')[0]?.trim() || req.get('host') || '';
+
+  if (reqHost && !reqHost.startsWith('localhost') && !reqHost.startsWith('127.0.0.1')) {
+    const publicHost = reqHost.startsWith('ais-dev-') ? reqHost.replace(/^ais-dev-/, 'ais-pre-') : reqHost;
+    return `${proto}://${publicHost}`.replace(/\/+$/, '');
+  }
+
+  const envUrl = process.env.APP_URL?.trim();
+  if (envUrl && /^https?:\/\//i.test(envUrl)) {
+    return envUrl.replace('://ais-dev-', '://ais-pre-').replace(/\/+$/, '');
+  }
+
+  return `${proto}://${reqHost || 'localhost:3000'}`.replace(/\/+$/, '');
+}
+
+function escapeXml(value: string): string {
+  return value
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&apos;');
+}
+
+interface FirestoreFieldVal {
+  stringValue?: string;
+  booleanValue?: boolean;
+}
+
+interface FirestoreDocument {
+  name?: string;
+  updateTime?: string;
+  fields?: Record<string, FirestoreFieldVal>;
+}
+
+async function fetchPublishedProductsForSitemap(): Promise<Array<{ id: string; slug: string; updatedAt?: string }>> {
+  if (!PROJECT_ID) return [];
+  try {
+    const endpoint = `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(PROJECT_ID)}/databases/${encodeURIComponent(DATABASE_ID)}/documents/products?pageSize=200`;
+    const response = await fetch(endpoint);
+    if (!response.ok) return [];
+    const data = (await response.json()) as { documents?: FirestoreDocument[] };
+    const docs = data.documents ?? [];
+    const result: Array<{ id: string; slug: string; updatedAt?: string }> = [];
+    for (const docItem of docs) {
+      const fields = docItem.fields;
+      if (!fields) continue;
+      if (fields.isPublished?.booleanValue !== true) continue;
+      const docId = docItem.name?.split('/').pop() ?? '';
+      const slug = fields.slug?.stringValue || docId;
+      if (slug) {
+        result.push({
+          id: docId,
+          slug,
+          updatedAt: docItem.updateTime,
+        });
+      }
+    }
+    return result;
+  } catch {
+    return [];
+  }
+}
+
+async function startServer() {
+  const app = express();
+  app.set('trust proxy', 1);
+  app.use(express.json({ limit: '1mb' }));
+
+  app.get('/api/health', (_req, res) => {
+    res.json({ ok: true, service: 'Twinkle Art Studio' });
+  });
+
+  app.get('/api/auth/session', async (req, res) => {
+    const session = await verifyBearerToken(req.headers.authorization);
+    res.json({
+      ...session,
+      authCapabilities: {
+        googleSignIn: true,
+        emailOtpAndPasswordNote:
+          'Google Sign-In works immediately. Password reset works if Email/Password sign-in is enabled in Firebase Console.',
+        phoneOtpSupportedOnFreeTier: false,
+        phoneOtpLimitationReason:
+          'Firebase Phone SMS OTP requires Firebase Identity Platform / Blaze billing setup for SMS delivery in India. Both owner phone numbers are stored in the server allowlist for verification if Phone Auth is enabled later.',
+      },
+    });
+  });
+
+  app.get('/api/qr', async (req, res) => {
+    try {
+      const baseUrl = resolvePublicBaseUrl(req);
+      let targetUrl = baseUrl;
+      const requestedPath = typeof req.query.path === 'string' ? req.query.path.trim() : '';
+
+      if (requestedPath && requestedPath.startsWith('/') && !requestedPath.startsWith('//')) {
+        const lower = requestedPath.toLowerCase();
+        const isPrivate =
+          lower.startsWith('/owner') ||
+          lower.startsWith('/account') ||
+          lower.startsWith('/my-orders') ||
+          lower.startsWith('/api');
+        if (!isPrivate) {
+          targetUrl = `${baseUrl}${requestedPath}`;
+        }
+      }
+
+      const pngBuffer = await QRCode.toBuffer(targetUrl, {
+        type: 'png',
+        width: 512,
+        margin: 2,
+        color: {
+          dark: '#214B38',
+          light: '#F7F2E8',
+        },
+        errorCorrectionLevel: 'M',
+      });
+
+      res.setHeader('Content-Type', 'image/png');
+      res.setHeader('Cache-Control', 'public, max-age=3600');
+      if (req.query.download === '1') {
+        res.setHeader('Content-Disposition', 'attachment; filename="twinkle-art-studio-qr.png"');
+      }
+      res.send(pngBuffer);
+    } catch {
+      res.status(500).json({ error: 'Unable to generate QR code.' });
+    }
+  });
+
+  app.get('/api/media/:id', async (req, res) => {
+    const mediaId = req.params.id;
+    if (!/^[a-zA-Z0-9_-]{1,128}$/.test(mediaId) || !PROJECT_ID) {
+      res.status(400).send('Invalid media identifier');
+      return;
+    }
+
+    try {
+      const endpoint = `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(PROJECT_ID)}/databases/${encodeURIComponent(DATABASE_ID)}/documents/mediaAssets/${encodeURIComponent(mediaId)}`;
+      const response = await fetch(endpoint);
+      if (!response.ok) {
+        res.status(404).send('Media not found');
+        return;
+      }
+      const docItem = (await response.json()) as FirestoreDocument;
+      const fields = docItem.fields;
+      if (!fields) {
+        res.status(404).send('Media not found');
+        return;
+      }
+
+      const scope = fields.scope?.stringValue ?? 'product';
+      const uploadedBy = fields.uploadedBy?.stringValue ?? '';
+      if (scope === 'custom_order') {
+        const session = await verifyBearerToken(req.headers.authorization);
+        if (!session.authenticated || (!session.isOwner && session.uid !== uploadedBy)) {
+          res.status(403).send('Forbidden');
+          return;
+        }
+      }
+
+      const dataUrl = fields.dataUrl?.stringValue ?? '';
+      const match = /^data:(image\/(?:webp|jpeg|png));base64,([A-Za-z0-9+/=]+)$/.exec(dataUrl);
+      if (!match) {
+        res.status(404).send('Invalid image data');
+        return;
+      }
+
+      const mimeType = match[1];
+      const buffer = Buffer.from(match[2], 'base64');
+      res.setHeader('Content-Type', mimeType);
+      res.setHeader(
+        'Cache-Control',
+        scope === 'custom_order' ? 'private, max-age=3600' : 'public, max-age=86400',
+      );
+      res.send(buffer);
+    } catch {
+      res.status(500).send('Failed to load media');
+    }
+  });
+
+  app.get('/robots.txt', (req, res) => {
+    const baseUrl = resolvePublicBaseUrl(req);
+    const content = [
+      'User-agent: *',
+      'Allow: /',
+      'Disallow: /owner',
+      'Disallow: /owner-login',
+      'Disallow: /account',
+      'Disallow: /my-orders',
+      'Disallow: /api/',
+      '',
+      `Sitemap: ${baseUrl}/sitemap.xml`,
+      '',
+    ].join('\n');
+    res.setHeader('Content-Type', 'text/plain; charset=utf-8');
+    res.send(content);
+  });
+
+  app.get('/sitemap.xml', async (req, res) => {
+    const baseUrl = resolvePublicBaseUrl(req);
+    const staticPaths = [
+      '/',
+      '/about',
+      '/products',
+      '/category/jagannath-art',
+      '/category/navadurga-collection',
+      '/category/puja-decor',
+      '/category/handmade-home-decor',
+      '/category/wooden-art',
+      '/category/customised-gifts',
+      '/category/mandala-art',
+      '/category/wall-hanging',
+      '/category/traditional-odisha-art',
+      '/category/handmade-gifts',
+      '/category/other-collections',
+      '/design-your-own',
+      '/reviews',
+      '/contact',
+      '/faq',
+      '/privacy-policy',
+      '/terms-and-conditions',
+      '/shipping-returns',
+    ];
+
+    const products = await fetchPublishedProductsForSitemap();
+    const today = new Date().toISOString().split('T')[0];
+
+    const urlEntries = [
+      ...staticPaths.map(
+        (route) => `  <url>
+    <loc>${escapeXml(`${baseUrl}${route}`)}</loc>
+    <lastmod>${today}</lastmod>
+    <changefreq>${route === '/' || route === '/products' ? 'daily' : 'weekly'}</changefreq>
+    <priority>${route === '/' ? '1.0' : route === '/products' ? '0.9' : '0.8'}</priority>
+  </url>`,
+      ),
+      ...products.map(
+        (p) => `  <url>
+    <loc>${escapeXml(`${baseUrl}/product/${encodeURIComponent(p.slug)}`)}</loc>
+    <lastmod>${p.updatedAt ? p.updatedAt.split('T')[0] : today}</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.85</priority>
+  </url>`,
+      ),
+    ];
+
+    const xml = `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+${urlEntries.join('\n')}
+</urlset>`;
+
+    res.setHeader('Content-Type', 'application/xml; charset=utf-8');
+    res.send(xml);
+  });
+
+  const isProd = process.env.NODE_ENV === 'production';
+  if (!isProd) {
+    const { createServer: createViteServer } = await import('vite');
+    const vite = await createViteServer({
+      server: { middlewareMode: true },
+      appType: 'spa',
+    });
+    app.use(vite.middlewares);
+  } else {
+    const distDir = path.resolve(__dirname, 'dist');
+    app.use(express.static(distDir));
+    app.get('*', (req, res) => {
+      if (req.path.startsWith('/api/')) {
+        res.status(404).json({ error: 'Not found' });
+        return;
+      }
+      res.sendFile(path.join(distDir, 'index.html'));
+    });
+  }
+
+  const port = Number(process.env.PORT || 3000);
+  app.listen(port, '0.0.0.0', () => {
+    console.log(`Twinkle Art Studio server running on port ${port}`);
+  });
+}
+
+startServer().catch((err) => {
+  console.error('Server startup failed:', err);
+  process.exit(1);
+});
