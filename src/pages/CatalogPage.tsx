@@ -10,6 +10,7 @@ interface CatalogPageProps {
 export const CatalogPage: React.FC<CatalogPageProps> = ({ categorySlug }) => {
   const { products, categories, navigate, searchQuery, setSearchQuery } = useStudio();
   const [availabilityFilter, setAvailabilityFilter] = useState<'all' | 'in_stock' | 'made_to_order'>('all');
+  const [subCategoryFilter, setSubCategoryFilter] = useState<string>('all');
   const [sortBy, setSortBy] = useState<'order' | 'price_asc' | 'price_desc'>('order');
 
   const activeCategory = useMemo(() => {
@@ -17,17 +18,31 @@ export const CatalogPage: React.FC<CatalogPageProps> = ({ categorySlug }) => {
     return categories.find((c) => c.slug === categorySlug || c.id === categorySlug) || null;
   }, [categorySlug, categories]);
 
+  const availableSubCategories = useMemo(() => {
+    return activeCategory?.subCategories || [];
+  }, [activeCategory]);
+
+  React.useEffect(() => {
+    setSubCategoryFilter('all');
+  }, [categorySlug]);
+
   const filteredProducts = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     let list = products.filter((p) => {
       if (activeCategory && p.categoryId !== activeCategory.id && p.categoryName !== activeCategory.name) {
         return false;
       }
+      if (
+        subCategoryFilter !== 'all' &&
+        (p.subCategory || '').toLowerCase() !== subCategoryFilter.toLowerCase()
+      ) {
+        return false;
+      }
       if (availabilityFilter !== 'all' && p.availability !== availabilityFilter) {
         return false;
       }
       if (q) {
-        const matchText = `${p.name} ${p.description} ${p.categoryName}`.toLowerCase();
+        const matchText = `${p.name} ${p.description} ${p.categoryName} ${p.subCategory || ''}`.toLowerCase();
         if (!matchText.includes(q)) return false;
       }
       return true;
@@ -42,7 +57,7 @@ export const CatalogPage: React.FC<CatalogPageProps> = ({ categorySlug }) => {
     }
 
     return list;
-  }, [products, activeCategory, availabilityFilter, searchQuery, sortBy]);
+  }, [products, activeCategory, subCategoryFilter, availabilityFilter, searchQuery, sortBy]);
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 py-10 space-y-8">
@@ -61,30 +76,76 @@ export const CatalogPage: React.FC<CatalogPageProps> = ({ categorySlug }) => {
       </div>
 
       {/* Category Filter Tabs */}
-      <div className="flex flex-wrap gap-2">
-        {categories
-          .filter((c) => c.isActive)
-          .map((cat) => {
-            const isSelected =
-              (!activeCategory && cat.slug === 'all-products') ||
-              activeCategory?.id === cat.id;
-            return (
+      <div className="space-y-3">
+        <div className="flex flex-wrap gap-2">
+          {categories
+            .filter((c) => c.isActive)
+            .map((cat) => {
+              const isSelected =
+                (!activeCategory && cat.slug === 'all-products') ||
+                activeCategory?.id === cat.id;
+              return (
+                <button
+                  key={cat.id}
+                  type="button"
+                  onClick={() =>
+                    navigate(cat.slug === 'all-products' ? '/products' : `/category/${cat.slug}`)
+                  }
+                  className={`px-3.5 py-2 text-xs sm:text-sm font-medium rounded-lg border transition-colors whitespace-nowrap ${
+                    isSelected
+                      ? 'bg-[#214B38] text-[#F7F2E8] border-[#214B38]'
+                      : 'bg-white text-[#214B38] border-[#B99A54]/45 hover:bg-[#E9E0D0]/60'
+                  }`}
+                >
+                  {cat.name}
+                </button>
+              );
+            })}
+        </div>
+
+        {/* Sub-category filter chips */}
+        {availableSubCategories.length > 0 && (
+          <div className="flex flex-wrap items-center gap-2 pt-1">
+            <span className="text-xs font-semibold uppercase tracking-wider text-[#743638]">
+              Style:
+            </span>
+            {availableSubCategories.length > 1 && (
               <button
-                key={cat.id}
                 type="button"
-                onClick={() =>
-                  navigate(cat.slug === 'all-products' ? '/products' : `/category/${cat.slug}`)
-                }
-                className={`px-3.5 py-2 text-xs sm:text-sm font-medium rounded-lg border transition-colors whitespace-nowrap ${
-                  isSelected
-                    ? 'bg-[#214B38] text-[#F7F2E8] border-[#214B38]'
-                    : 'bg-white text-[#214B38] border-[#B99A54]/45 hover:bg-[#E9E0D0]/60'
+                onClick={() => setSubCategoryFilter('all')}
+                className={`px-3 py-1 text-xs font-medium rounded-lg border transition-colors ${
+                  subCategoryFilter === 'all'
+                    ? 'bg-[#743638] text-[#F7F2E8] border-[#743638]'
+                    : 'bg-[#F7F2E8] text-[#214B38] border-[#B99A54]/45 hover:border-[#743638]'
                 }`}
               >
-                {cat.name}
+                All {activeCategory?.name}
               </button>
-            );
-          })}
+            )}
+            {availableSubCategories.map((sub) => {
+              const active =
+                availableSubCategories.length === 1 || subCategoryFilter === sub;
+              return (
+                <button
+                  key={sub}
+                  type="button"
+                  onClick={() =>
+                    setSubCategoryFilter(
+                      availableSubCategories.length === 1 ? 'all' : sub,
+                    )
+                  }
+                  className={`px-3 py-1 text-xs font-medium rounded-lg border transition-colors ${
+                    active
+                      ? 'bg-[#743638] text-[#F7F2E8] border-[#743638]'
+                      : 'bg-[#F7F2E8] text-[#214B38] border-[#B99A54]/45 hover:border-[#743638]'
+                  }`}
+                >
+                  {sub}
+                </button>
+              );
+            })}
+          </div>
+        )}
       </div>
 
       {/* Search, Availability & Sort Bar */}

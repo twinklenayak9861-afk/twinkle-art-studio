@@ -6,6 +6,7 @@ import {
   MessageCircle,
   Minus,
   Package,
+  Palette,
   Plus,
   ShoppingBag,
   Star,
@@ -27,11 +28,13 @@ export const ProductDetailView: React.FC<ProductDetailViewProps> = ({ slug }) =>
   const [activeImageIdx, setActiveImageIdx] = useState(0);
   const [selectedVariantIdx, setSelectedVariantIdx] = useState(0);
   const [quantity, setQuantity] = useState(1);
+  const [imgError, setImgError] = useState(false);
 
   useEffect(() => {
     setActiveImageIdx(0);
     setSelectedVariantIdx(0);
     setQuantity(1);
+    setImgError(false);
     if (product) {
       document.title = `${product.name} | ${settings.businessName}`;
     }
@@ -108,12 +111,23 @@ export const ProductDetailView: React.FC<ProductDetailViewProps> = ({ slug }) =>
         {/* Left: Multi-Image Gallery */}
         <div className="lg:col-span-6 space-y-4">
           <div className="aspect-square rounded-2xl overflow-hidden bg-white border border-[#B99A54]/40">
-            <img
-              src={product.images[activeImageIdx] || product.images[0]}
-              alt={`${product.name} — view ${activeImageIdx + 1}`}
-              referrerPolicy="no-referrer"
-              className="w-full h-full object-cover"
-            />
+            {!imgError && (product.images[activeImageIdx] || product.images[0]) ? (
+              <img
+                src={product.images[activeImageIdx] || product.images[0]}
+                alt={`${product.name} — view ${activeImageIdx + 1}`}
+                referrerPolicy="no-referrer"
+                onError={() => setImgError(true)}
+                className="w-full h-full object-cover"
+              />
+            ) : (
+              <div className="w-full h-full flex flex-col items-center justify-center p-8 bg-gradient-to-br from-[#F7F2E8] to-[#E9E0D0] text-[#214B38] text-center">
+                <Palette className="h-12 w-12 text-[#B99A54] mb-3" />
+                <p className="font-display text-2xl font-bold">{product.name}</p>
+                <p className="text-xs text-[#743638] mt-1">
+                  Handcrafted by Twinkle Art Studio
+                </p>
+              </div>
+            )}
           </div>
 
           {product.images.length > 1 && (
@@ -146,6 +160,7 @@ export const ProductDetailView: React.FC<ProductDetailViewProps> = ({ slug }) =>
           <div>
             <p className="text-xs font-semibold uppercase tracking-wider text-[#743638] mb-1.5">
               {product.categoryName}
+              {product.subCategory ? ` · ${product.subCategory}` : ''}
             </p>
             <h1 className="font-display text-3xl sm:text-4xl font-bold text-[#214B38] leading-tight">
               {product.name}

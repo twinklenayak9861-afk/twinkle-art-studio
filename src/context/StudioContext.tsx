@@ -28,6 +28,8 @@ import {
   INITIAL_CATEGORIES,
   INITIAL_FAQS,
   INITIAL_PRODUCTS,
+  LEGACY_CATEGORY_IDS,
+  LEGACY_PRODUCT_IDS,
 } from '../data/studioDefaults';
 import type {
   CartItem,
@@ -62,6 +64,7 @@ interface StudioContextValue {
   catalogLoading: boolean;
   hasFirestoreCatalog: boolean;
   publishStarterCatalog: () => Promise<void>;
+  syncBrandingAndCategories: () => Promise<void>;
   refreshCatalog: () => Promise<void>;
   cart: CartItem[];
   cartCount: number;
@@ -368,6 +371,14 @@ export const StudioProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       updatedAt: serverTimestamp(),
     });
 
+    for (const oldCatId of LEGACY_CATEGORY_IDS) {
+      batch.delete(doc(db, 'categories', oldCatId));
+    }
+
+    for (const oldProdId of LEGACY_PRODUCT_IDS) {
+      batch.delete(doc(db, 'products', oldProdId));
+    }
+
     for (const cat of INITIAL_CATEGORIES) {
       batch.set(doc(db, 'categories', cat.id), {
         ...cat,
@@ -396,6 +407,40 @@ export const StudioProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       await loadPublicCatalog();
     } catch (error) {
       handleFirestoreError(error, OperationType.WRITE, 'starter-catalog-batch');
+    }
+  }, [isOwner, loadPublicCatalog]);
+
+  const syncBrandingAndCategories = useCallback(async () => {
+    if (!isOwner) throw new Error('Owner authentication required.');
+    const batch = writeBatch(db);
+
+    batch.set(
+      doc(db, 'siteSettings', 'studio'),
+      {
+        logoUrl: DEFAULT_SITE_SETTINGS.logoUrl,
+        seoTitle: DEFAULT_SITE_SETTINGS.seoTitle,
+        seoDescription: DEFAULT_SITE_SETTINGS.seoDescription,
+        updatedAt: serverTimestamp(),
+      },
+      { merge: true },
+    );
+
+    for (const oldCatId of LEGACY_CATEGORY_IDS) {
+      batch.delete(doc(db, 'categories', oldCatId));
+    }
+
+    for (const cat of INITIAL_CATEGORIES) {
+      batch.set(doc(db, 'categories', cat.id), {
+        ...cat,
+        updatedAt: serverTimestamp(),
+      });
+    }
+
+    try {
+      await batch.commit();
+      await loadPublicCatalog();
+    } catch (error) {
+      handleFirestoreError(error, OperationType.WRITE, 'sync-branding-categories');
     }
   }, [isOwner, loadPublicCatalog]);
 
@@ -469,6 +514,7 @@ export const StudioProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     catalogLoading,
     hasFirestoreCatalog,
     publishStarterCatalog,
+    syncBrandingAndCategories,
     refreshCatalog: loadPublicCatalog,
     cart,
     cartCount,

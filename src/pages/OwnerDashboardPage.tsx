@@ -39,7 +39,12 @@ import {
   X,
 } from 'lucide-react';
 import { useStudio } from '../context/StudioContext';
-import { buildWhatsAppUrl, formatInr } from '../data/studioDefaults';
+import {
+  buildWhatsAppUrl,
+  DEFAULT_SITE_SETTINGS,
+  formatInr,
+  LEGACY_CATEGORY_IDS,
+} from '../data/studioDefaults';
 import { db, handleFirestoreError, OperationType } from '../lib/firebase';
 import { uploadStudioImage } from '../lib/imageUtils';
 import type {
@@ -96,6 +101,7 @@ export const OwnerDashboardPage: React.FC = () => {
     faqs,
     hasFirestoreCatalog,
     publishStarterCatalog,
+    syncBrandingAndCategories,
   } = useStudio();
 
   const [activeTab, setActiveTab] = useState<AdminTab>('overview');
@@ -177,6 +183,7 @@ export const OwnerDashboardPage: React.FC = () => {
   const [prodName, setProdName] = useState('');
   const [prodDesc, setProdDesc] = useState('');
   const [prodCategoryId, setProdCategoryId] = useState('jagannath-art');
+  const [prodSubCategory, setProdSubCategory] = useState('');
   const [prodImages, setProdImages] = useState<string[]>([]);
   const [prodVariants, setProdVariants] = useState<ProductVariant[]>([
     { size: '12 Inches', price: 1800 },
@@ -222,8 +229,9 @@ export const OwnerDashboardPage: React.FC = () => {
     setProdDesc('');
     const firstValidCat = categories.find((c) => c.slug !== 'all-products');
     setProdCategoryId(firstValidCat?.id || 'jagannath-art');
+    setProdSubCategory(firstValidCat?.subCategories?.[0] || '');
     setProdImages([]);
-    setProdVariants([{ size: '12 Inches', price: 1800 }]);
+    setProdVariants([{ size: '12 Inches', price: 639 }]);
     setProdAvailability('made_to_order');
     setProdPublished(true);
     setProdFeatured(false);
@@ -239,6 +247,8 @@ export const OwnerDashboardPage: React.FC = () => {
     setProdName(p.name);
     setProdDesc(p.description);
     setProdCategoryId(p.categoryId);
+    const matched = categories.find((c) => c.id === p.categoryId);
+    setProdSubCategory(p.subCategory || matched?.subCategories?.[0] || '');
     setProdImages(p.images || []);
     setProdVariants(p.variants?.length ? p.variants : [{ size: 'Standard', price: p.basePrice }]);
     setProdAvailability(p.availability);
@@ -330,6 +340,7 @@ export const OwnerDashboardPage: React.FC = () => {
           description: prodDesc.trim().slice(0, 4000),
           categoryId: prodCategoryId,
           categoryName: matchedCat?.name || 'Handmade Art',
+          subCategory: prodSubCategory.trim(),
           images: prodImages,
           variants: validVariants,
           basePrice: minPrice,
@@ -351,6 +362,7 @@ export const OwnerDashboardPage: React.FC = () => {
           description: prodDesc.trim().slice(0, 4000),
           categoryId: prodCategoryId,
           categoryName: matchedCat?.name || 'Handmade Art',
+          subCategory: prodSubCategory.trim(),
           images: prodImages,
           variants: validVariants,
           basePrice: minPrice,
@@ -427,6 +439,7 @@ export const OwnerDashboardPage: React.FC = () => {
         name: catName.trim().slice(0, 80),
         slug,
         description: catDesc.trim().slice(0, 500),
+        ...(existingCat?.subCategories ? { subCategories: existingCat.subCategories } : {}),
         displayOrder: existingCat?.displayOrder || categories.length + 1,
         isActive: existingCat ? existingCat.isActive : true,
         updatedAt: serverTimestamp(),
@@ -720,34 +733,61 @@ export const OwnerDashboardPage: React.FC = () => {
           </div>
         )}
 
-        {(!hasFirestoreCatalog || allProductsForOwner.length === 0) && (
+        {(!hasFirestoreCatalog ||
+          allProductsForOwner.length === 0 ||
+          categories.some((c) => LEGACY_CATEGORY_IDS.includes(c.id)) ||
+          settings.logoUrl !== DEFAULT_SITE_SETTINGS.logoUrl) && (
           <div className="bg-white border-2 border-[#B99A54] rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div className="space-y-1">
               <h2 className="font-display text-2xl font-bold text-[#214B38] flex items-center gap-2">
                 <Sparkles className="h-5 w-5 text-[#B99A54]" />
-                Initialise Your Live Database Catalog
+                {allProductsForOwner.length === 0
+                  ? 'Initialise Your Live Database Catalog'
+                  : 'Sync Updated Logo & 10 Categories'}
               </h2>
               <p className="text-sm text-[#4A5D52]">
-                Publish the 6 starter artworks, 12 categories, FAQs, and studio settings to
-                Firestore in one tap so you can edit or add products anytime.
+                {allProductsForOwner.length === 0
+                  ? 'Publish all 14 analysed creations with poster sizes & prices, your new circular studio logo, and the exact 10 categories to Firestore in one tap.'
+                  : 'Update your live store with the new circular Twinkle Art Studio logo and exact 10 categories (keeping your existing products intact).'}
               </p>
             </div>
-            <button
-              type="button"
-              disabled={busyAction === 'seed'}
-              onClick={async () => {
-                setBusyAction('seed');
-                try {
-                  await publishStarterCatalog();
-                  notify('Starter studio catalog published to Firestore!');
-                } finally {
-                  setBusyAction(null);
-                }
-              }}
-              className="px-5 py-2.5 bg-[#214B38] text-[#F7F2E8] rounded-xl text-sm font-semibold whitespace-nowrap shrink-0 hover:bg-[#193A2B]"
-            >
-              {busyAction === 'seed' ? 'Publishing...' : 'Publish Starter Catalog'}
-            </button>
+            <div className="flex flex-wrap gap-2 shrink-0">
+              {allProductsForOwner.length === 0 ? (
+                <button
+                  type="button"
+                  disabled={busyAction === 'seed'}
+                  onClick={async () => {
+                    setBusyAction('seed');
+                    try {
+                      await publishStarterCatalog();
+                      notify('New logo, 10 categories, and all 14 artworks published!');
+                    } finally {
+                      setBusyAction(null);
+                    }
+                  }}
+                  className="px-5 py-2.5 bg-[#214B38] text-[#F7F2E8] rounded-xl text-sm font-semibold whitespace-nowrap hover:bg-[#193A2B]"
+                >
+                  {busyAction === 'seed' ? 'Publishing...' : 'Publish Starter Catalog'}
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  disabled={busyAction === 'sync-cats'}
+                  onClick={async () => {
+                    setBusyAction('sync-cats');
+                    try {
+                      await syncBrandingAndCategories();
+                      notify('Updated circular logo and 10 categories synced to live store!');
+                    } finally {
+                      setBusyAction(null);
+                    }
+                  }}
+                  className="px-5 py-2.5 bg-[#214B38] text-[#F7F2E8] rounded-xl text-sm font-semibold whitespace-nowrap hover:bg-[#193A2B]"
+                >
+                  {busyAction === 'sync-cats' ? 'Syncing...' : 'Sync Logo & 10 Categories'}
+                </button>
+              )}
+            </div>
           </div>
         )}
 
@@ -899,7 +939,12 @@ export const OwnerDashboardPage: React.FC = () => {
                     </label>
                     <select
                       value={prodCategoryId}
-                      onChange={(e) => setProdCategoryId(e.target.value)}
+                      onChange={(e) => {
+                        const nextCatId = e.target.value;
+                        setProdCategoryId(nextCatId);
+                        const nextCat = categories.find((c) => c.id === nextCatId);
+                        setProdSubCategory(nextCat?.subCategories?.[0] || '');
+                      }}
                       className="w-full px-3 py-2 text-sm bg-[#F7F2E8]/60 border border-[#B99A54]/50 rounded-lg"
                     >
                       {categories
@@ -911,6 +956,27 @@ export const OwnerDashboardPage: React.FC = () => {
                         ))}
                     </select>
                   </div>
+                  {(categories.find((c) => c.id === prodCategoryId)?.subCategories?.length || 0) >
+                    0 && (
+                    <div className="sm:col-span-2">
+                      <label className="block text-xs font-semibold text-[#214B38] mb-1">
+                        Sub-Category / Style
+                      </label>
+                      <select
+                        value={prodSubCategory}
+                        onChange={(e) => setProdSubCategory(e.target.value)}
+                        className="w-full px-3 py-2 text-sm bg-[#F7F2E8]/60 border border-[#B99A54]/50 rounded-lg"
+                      >
+                        {(categories.find((c) => c.id === prodCategoryId)?.subCategories || []).map(
+                          (sub) => (
+                            <option key={sub} value={sub}>
+                              {sub}
+                            </option>
+                          ),
+                        )}
+                      </select>
+                    </div>
+                  )}
                 </div>
 
                 <div>
@@ -1182,17 +1248,22 @@ export const OwnerDashboardPage: React.FC = () => {
                   className="bg-white border border-[#B99A54]/45 rounded-xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
                 >
                   <div className="flex items-center gap-3.5">
-                    {p.images[0] && (
+                    {p.images[0] ? (
                       <img
                         src={p.images[0]}
                         alt={p.name}
                         className="w-16 h-16 rounded-lg object-cover border border-[#E9E0D0] shrink-0"
                       />
+                    ) : (
+                      <div className="w-16 h-16 rounded-lg bg-[#F7F2E8] border border-dashed border-[#B99A54] flex items-center justify-center text-[10px] text-center text-[#743638] font-semibold px-1 shrink-0">
+                        No Photo
+                      </div>
                     )}
                     <div>
                       <p className="font-display text-lg font-bold text-[#214B38]">{p.name}</p>
                       <p className="text-xs text-[#4A5D52] tabular-nums">
-                        {p.categoryName} · From {formatInr(p.basePrice)} · Order #{p.displayOrder}
+                        {p.categoryName}
+                        {p.subCategory ? ` (${p.subCategory})` : ''} · From {formatInr(p.basePrice)} · Order #{p.displayOrder}
                       </p>
                       <p className="text-xs text-[#743638] mt-0.5">
                         {p.isPublished ? 'Active' : 'Hidden Draft'} ·{' '}
@@ -1201,6 +1272,7 @@ export const OwnerDashboardPage: React.FC = () => {
                           : p.availability === 'made_to_order'
                             ? 'Made to Order'
                             : 'In Stock'}
+                        {p.images.length === 0 ? ' · Tap Edit to add real photo' : ''}
                       </p>
                     </div>
                   </div>
@@ -1330,6 +1402,11 @@ export const OwnerDashboardPage: React.FC = () => {
                     <p className="text-xs text-[#4A5D52] tabular-nums">
                       Order #{cat.displayOrder} · {cat.isActive ? 'Active' : 'Hidden'}
                     </p>
+                    {cat.subCategories && cat.subCategories.length > 0 && (
+                      <p className="text-[11px] text-[#743638] mt-0.5">
+                        Sub-categories: {cat.subCategories.join(', ')}
+                      </p>
+                    )}
                   </div>
                   <div className="flex items-center gap-1.5">
                     <button
@@ -1857,7 +1934,7 @@ export const OwnerDashboardPage: React.FC = () => {
 
                 <div className="p-3 bg-[#F7F2E8]/60 border border-[#B99A54]/40 rounded-lg space-y-2">
                   <p className="text-xs font-semibold text-[#214B38]">
-                    Custom Logo (Leave empty for TA Monogram)
+                    Studio Logo (Circular TAS Seal by default)
                   </p>
                   <div className="flex gap-2">
                     <label className="inline-flex items-center gap-2 px-3 py-1.5 bg-white border border-[#B99A54] rounded text-xs font-medium cursor-pointer">
@@ -1870,13 +1947,18 @@ export const OwnerDashboardPage: React.FC = () => {
                         className="hidden"
                       />
                     </label>
-                    {contentDraft.logoUrl && (
+                    {contentDraft.logoUrl !== DEFAULT_SITE_SETTINGS.logoUrl && (
                       <button
                         type="button"
-                        onClick={() => setContentDraft((p) => ({ ...p, logoUrl: '' }))}
+                        onClick={() =>
+                          setContentDraft((p) => ({
+                            ...p,
+                            logoUrl: DEFAULT_SITE_SETTINGS.logoUrl,
+                          }))
+                        }
                         className="px-2.5 py-1.5 text-xs text-[#743638] border border-[#743638]/40 rounded"
                       >
-                        Reset to TA Logo
+                        Use New Studio Logo
                       </button>
                     )}
                   </div>

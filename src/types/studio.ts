@@ -23,6 +23,7 @@ export interface Product {
   description: string;
   categoryId: string;
   categoryName: string;
+  subCategory?: string;
   images: string[];
   variants: ProductVariant[];
   basePrice: number;
@@ -42,6 +43,7 @@ export interface Category {
   name: string;
   slug: string;
   description?: string;
+  subCategories?: string[];
   displayOrder: number;
   isActive: boolean;
   updatedAt?: unknown;

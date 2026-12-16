@@ -259,15 +259,16 @@ export const CustomOrderPage: React.FC = () => {
                 onChange={(e) => setArtworkType(e.target.value)}
                 className="w-full px-3.5 py-2.5 text-sm bg-[#F7F2E8]/60 border border-[#B99A54]/50 rounded-lg"
               >
-                <option value="Jagannath Dot Mandala">Jagannath Dot Mandala</option>
-                <option value="Navadurga Collection Plate">Navadurga Collection Plate</option>
-                <option value="Mandala Mirror Wall Decor">Mandala Mirror Wall Decor</option>
-                <option value="Terracotta Puja Stand & Kalash">Terracotta Puja Stand &amp; Kalash</option>
-                <option value="Custom Portrait Mandala">Custom Portrait Mandala</option>
-                <option value="Wooden Art / Nameplate">Wooden Art / Nameplate</option>
-                <option value="Embossed Lipan Art">Embossed Lipan Art</option>
-                <option value="Customised Gift Set">Customised Gift Set</option>
-                <option value="Other Custom Artwork">Other Custom Artwork</option>
+                <option value="Jagannath Art">Jagannath Art (Only Jagannath Art)</option>
+                <option value="Mandala Art">Mandala Art (Handmade Mandala Designs)</option>
+                <option value="Wall Hanging & Wall Decor">Wall Hanging &amp; Wall Decor (Jagannath / Mandala)</option>
+                <option value="Puja Backdrop">Puja Backdrop (Jagannath / Navdurga Art)</option>
+                <option value="Handmade Puja Decor">Handmade Puja Decor (Jagannath / Navdurga Art)</option>
+                <option value="Wooden Pidha">Wooden Pidha (Hand-Painted Wooden Pidha)</option>
+                <option value="Diya Stand">Diya Stand (Hand-Painted Wooden Diya Stand)</option>
+                <option value="Handmade Wooden Decor">Handmade Wooden Decor</option>
+                <option value="Customised Gifts">Customised Gifts (Photo Mandala / Personalised)</option>
+                <option value="Other Handmade Art & Crafts">Other Handmade Art &amp; Crafts</option>
               </select>
             </div>
 
