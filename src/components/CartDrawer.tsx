@@ -47,7 +47,7 @@ export const CartDrawer: React.FC = () => {
     `I would like to order these handmade items:`,
     ...cart.map(
       (item, idx) =>
-        `${idx + 1}. ${item.name} (${item.size}) × ${item.quantity} = ${formatInr(
+        `${idx + 1}. ${item.name} (${item.size}${item.color ? `, Colour: ${item.color}` : ''}) × ${item.quantity} = ${formatInr(
           item.price * item.quantity,
         )}`,
     ),
@@ -94,6 +94,7 @@ export const CartDrawer: React.FC = () => {
           productId: c.productId,
           productName: c.name,
           size: c.size,
+          ...(c.color ? { color: c.color } : {}),
           price: c.price,
           quantity: c.quantity,
           image: c.image,
@@ -206,7 +207,7 @@ export const CartDrawer: React.FC = () => {
               <div className="space-y-3">
                 {cart.map((item) => (
                   <div
-                    key={`${item.productId}-${item.size}`}
+                    key={`${item.productId}-${item.size}-${item.color || ''}`}
                     className="bg-white border border-[#B99A54]/35 rounded-xl p-3 flex gap-3"
                   >
                     {item.image && (
@@ -221,13 +222,16 @@ export const CartDrawer: React.FC = () => {
                       <p className="font-display text-base font-bold text-[#214B38] truncate">
                         {item.name}
                       </p>
-                      <p className="text-xs text-[#743638]">Size: {item.size}</p>
+                      <p className="text-xs text-[#743638]">
+                        Size: {item.size}
+                        {item.color ? ` · Colour: ${item.color}` : ''}
+                      </p>
                       <div className="mt-2 flex items-center justify-between">
                         <div className="inline-flex items-center border border-[#B99A54]/50 rounded-md">
                           <button
                             type="button"
                             onClick={() =>
-                              updateCartQty(item.productId, item.size, item.quantity - 1)
+                              updateCartQty(item.productId, item.size, item.color, item.quantity - 1)
                             }
                             className="p-1 text-[#214B38] hover:bg-[#E9E0D0]"
                             aria-label="Decrease quantity"
@@ -240,7 +244,7 @@ export const CartDrawer: React.FC = () => {
                           <button
                             type="button"
                             onClick={() =>
-                              updateCartQty(item.productId, item.size, item.quantity + 1)
+                              updateCartQty(item.productId, item.size, item.color, item.quantity + 1)
                             }
                             className="p-1 text-[#214B38] hover:bg-[#E9E0D0]"
                             aria-label="Increase quantity"
@@ -254,7 +258,7 @@ export const CartDrawer: React.FC = () => {
                           </span>
                           <button
                             type="button"
-                            onClick={() => removeFromCart(item.productId, item.size)}
+                            onClick={() => removeFromCart(item.productId, item.size, item.color)}
                             aria-label="Remove item"
                             className="text-[#743638] hover:opacity-75 p-1"
                           >

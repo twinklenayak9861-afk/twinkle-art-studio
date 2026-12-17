@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { Search, SlidersHorizontal } from 'lucide-react';
 import { useStudio } from '../context/StudioContext';
+import { getCategoryCoverImage, getCategoryProductCount } from '../data/studioDefaults';
 import { ProductCard } from '../components/ProductCard';
 
 interface CatalogPageProps {
@@ -29,7 +30,12 @@ export const CatalogPage: React.FC<CatalogPageProps> = ({ categorySlug }) => {
   const filteredProducts = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     let list = products.filter((p) => {
-      if (activeCategory && p.categoryId !== activeCategory.id && p.categoryName !== activeCategory.name) {
+      if (
+        activeCategory &&
+        p.categoryId !== activeCategory.id &&
+        p.categoryName !== activeCategory.name &&
+        !(p.additionalCategoryIds || []).includes(activeCategory.id)
+      ) {
         return false;
       }
       if (
@@ -59,31 +65,54 @@ export const CatalogPage: React.FC<CatalogPageProps> = ({ categorySlug }) => {
     return list;
   }, [products, activeCategory, subCategoryFilter, availabilityFilter, searchQuery, sortBy]);
 
+  const headerCategory =
+    activeCategory || categories.find((c) => c.slug === 'all-products') || null;
+  const headerCover = headerCategory ? getCategoryCoverImage(headerCategory, products) : null;
+
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 py-10 space-y-8">
-      <div className="space-y-2 border-b border-[#B99A54]/35 pb-6">
-        <p className="text-xs font-semibold uppercase tracking-widest text-[#743638]">
-          Handcrafted Gallery
-        </p>
-        <h1 className="font-display text-4xl sm:text-5xl font-bold text-[#214B38]">
-          {activeCategory ? activeCategory.name : 'All Handmade Creations'}
-        </h1>
-        {activeCategory?.description && (
-          <p className="text-sm sm:text-base text-[#4A5D52] max-w-2xl">
-            {activeCategory.description}
-          </p>
+      <div className="bg-white border-2 border-[#B99A54]/50 rounded-2xl p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center gap-5">
+        {headerCover && (
+          <div className="w-24 h-24 sm:w-28 sm:h-28 rounded-xl overflow-hidden border-2 border-[#B99A54] bg-[#E9E0D0] shrink-0">
+            <img
+              src={headerCover}
+              alt={activeCategory ? activeCategory.name : 'All Handmade Creations'}
+              referrerPolicy="no-referrer"
+              className="w-full h-full object-cover"
+            />
+          </div>
         )}
+        <div className="space-y-1.5">
+          <p className="text-xs font-semibold uppercase tracking-widest text-[#743638]">
+            Handcrafted Royal Gallery · {filteredProducts.length}{' '}
+            {filteredProducts.length === 1 ? 'Creation' : 'Creations'}
+          </p>
+          <h1 className="font-display text-3xl sm:text-5xl font-bold text-[#214B38]">
+            {activeCategory ? activeCategory.name : 'All Handmade Creations'}
+          </h1>
+          {activeCategory?.description ? (
+            <p className="text-sm sm:text-base text-[#4A5D52] max-w-2xl">
+              {activeCategory.description}
+            </p>
+          ) : (
+            <p className="text-sm sm:text-base text-[#4A5D52] max-w-2xl">
+              Select any royal category below to explore handcrafted creations inside it.
+            </p>
+          )}
+        </div>
       </div>
 
-      {/* Category Filter Tabs */}
+      {/* Visual Category Filter Strip */}
       <div className="space-y-3">
-        <div className="flex flex-wrap gap-2">
+        <div className="flex gap-2.5 overflow-x-auto pb-2">
           {categories
             .filter((c) => c.isActive)
             .map((cat) => {
               const isSelected =
                 (!activeCategory && cat.slug === 'all-products') ||
                 activeCategory?.id === cat.id;
+              const thumb = getCategoryCoverImage(cat, products);
+              const count = getCategoryProductCount(cat, products);
               return (
                 <button
                   key={cat.id}
@@ -91,13 +120,30 @@ export const CatalogPage: React.FC<CatalogPageProps> = ({ categorySlug }) => {
                   onClick={() =>
                     navigate(cat.slug === 'all-products' ? '/products' : `/category/${cat.slug}`)
                   }
-                  className={`px-3.5 py-2 text-xs sm:text-sm font-medium rounded-lg border transition-colors whitespace-nowrap ${
+                  className={`flex items-center gap-2.5 px-2.5 py-2 rounded-xl border transition-all shrink-0 text-left ${
                     isSelected
-                      ? 'bg-[#214B38] text-[#F7F2E8] border-[#214B38]'
-                      : 'bg-white text-[#214B38] border-[#B99A54]/45 hover:bg-[#E9E0D0]/60'
+                      ? 'bg-[#214B38] text-[#F7F2E8] border-[#214B38] shadow-sm'
+                      : 'bg-white text-[#214B38] border-[#B99A54]/50 hover:border-[#214B38]'
                   }`}
                 >
-                  {cat.name}
+                  <img
+                    src={thumb}
+                    alt={cat.name}
+                    referrerPolicy="no-referrer"
+                    className="w-10 h-10 rounded-lg object-cover border border-[#B99A54]/60 shrink-0"
+                  />
+                  <div>
+                    <p className="text-xs sm:text-sm font-semibold whitespace-nowrap leading-tight">
+                      {cat.name}
+                    </p>
+                    <p
+                      className={`text-[10px] tabular-nums ${
+                        isSelected ? 'text-[#E9E0D0]' : 'text-[#743638]'
+                      }`}
+                    >
+                      {count} {count === 1 ? 'item' : 'items'}
+                    </p>
+                  </div>
                 </button>
               );
             })}

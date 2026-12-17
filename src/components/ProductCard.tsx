@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { MessageCircle, Palette, ShoppingBag } from 'lucide-react';
 import { useStudio } from '../context/StudioContext';
-import { buildWhatsAppUrl, formatInr } from '../data/studioDefaults';
+import { buildWhatsAppUrl, formatInr, getColorSwatchHex } from '../data/studioDefaults';
 import type { Product } from '../types/studio';
 
 interface ProductCardProps {
@@ -11,12 +11,15 @@ interface ProductCardProps {
 export const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
   const { navigate, settings, firebaseUser, addToCart } = useStudio();
   const [selectedIdx, setSelectedIdx] = useState(0);
+  const [selectedColorIdx, setSelectedColorIdx] = useState(0);
   const [imgError, setImgError] = useState(false);
 
   const variant = product.variants[selectedIdx] || product.variants[0] || {
     size: 'Standard',
     price: product.basePrice,
   };
+  const colors = product.colorOptions || [];
+  const selectedColor = colors[selectedColorIdx] || colors[0] || '';
   const activePrice =
     variant.discountedPrice && variant.discountedPrice > 0
       ? variant.discountedPrice
@@ -33,6 +36,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
     `I would like to order:`,
     `• Product: ${product.name}`,
     `• Size: ${variant.size}`,
+    selectedColor ? `• Colour: ${selectedColor}` : '',
     `• Price: ${formatInr(activePrice)}`,
     `• Quantity: 1`,
     `• Link: ${productUrl}`,
@@ -114,6 +118,35 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
           <p className="mt-2 text-xs text-[#4A5D52]">{variant.size}</p>
         )}
 
+        {/* Colour selector when colour options exist */}
+        {colors.length > 0 && (
+          <div className="mt-2 flex flex-wrap items-center gap-1">
+            {colors.slice(0, 6).map((c, idx) => {
+              const swatch = getColorSwatchHex(c);
+              return (
+                <button
+                  key={c}
+                  type="button"
+                  onClick={() => setSelectedColorIdx(idx)}
+                  className={`inline-flex items-center gap-1 px-2 py-0.5 text-[10px] rounded border transition-colors whitespace-nowrap ${
+                    selectedColorIdx === idx
+                      ? 'bg-[#743638] text-[#F7F2E8] border-[#743638] font-medium'
+                      : 'bg-white text-[#214B38] border-[#B99A54]/45 hover:border-[#743638]'
+                  }`}
+                >
+                  {swatch && (
+                    <span
+                      className="w-2 h-2 rounded-full border border-black/20 shrink-0"
+                      style={{ backgroundColor: swatch }}
+                    />
+                  )}
+                  {c}
+                </button>
+              );
+            })}
+          </div>
+        )}
+
         <div className="mt-3 pt-3 border-t border-[#E9E0D0] flex items-baseline gap-2 tabular-nums">
           <span className="text-lg font-bold text-[#214B38]">{formatInr(activePrice)}</span>
           {hasDiscount && (
@@ -144,6 +177,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
                     name: product.name,
                     image: product.images[0] || '',
                     size: variant.size,
+                    ...(selectedColor ? { color: selectedColor } : {}),
                     price: activePrice,
                     quantity: 1,
                   })

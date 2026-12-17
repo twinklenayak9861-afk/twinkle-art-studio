@@ -10,7 +10,11 @@ import {
   Truck,
 } from 'lucide-react';
 import { useStudio } from '../context/StudioContext';
-import { buildWhatsAppUrl } from '../data/studioDefaults';
+import {
+  buildWhatsAppUrl,
+  getCategoryCoverImage,
+  getCategoryProductCount,
+} from '../data/studioDefaults';
 import { ProductCard } from '../components/ProductCard';
 
 export const HomePage: React.FC = () => {
@@ -110,36 +114,62 @@ export const HomePage: React.FC = () => {
         </div>
       </section>
 
-      {/* Explore Categories Strip */}
+      {/* Explore Categories Royal Showcase */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6">
-        <div className="flex items-center justify-between gap-4 mb-4">
-          <h2 className="font-display text-2xl sm:text-3xl font-bold text-[#214B38]">
-            Explore Categories
-          </h2>
+        <div className="flex flex-wrap items-end justify-between gap-4 mb-6">
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-widest text-[#743638]">
+              Curated Collections
+            </p>
+            <h2 className="font-display text-2xl sm:text-3xl font-bold text-[#214B38] mt-1">
+              Explore by Category
+            </h2>
+          </div>
           <button
             type="button"
             onClick={() => navigate('/products')}
             className="text-sm font-semibold text-[#743638] inline-flex items-center gap-1 hover:underline whitespace-nowrap"
           >
-            View All <ArrowRight className="h-4 w-4" />
+            View All Creations <ArrowRight className="h-4 w-4" />
           </button>
         </div>
 
-        <div className="flex flex-wrap gap-2 pb-2 border-b border-[#B99A54]/30">
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-5">
           {categories
-            .filter((c) => c.isActive)
-            .map((cat) => (
-              <button
-                key={cat.id}
-                type="button"
-                onClick={() =>
-                  navigate(cat.slug === 'all-products' ? '/products' : `/category/${cat.slug}`)
-                }
-                className="px-3.5 py-2 text-xs sm:text-sm font-medium bg-white border border-[#B99A54]/45 text-[#214B38] rounded-lg hover:bg-[#214B38] hover:text-[#F7F2E8] transition-colors whitespace-nowrap"
-              >
-                {cat.name}
-              </button>
-            ))}
+            .filter((c) => c.isActive && c.slug !== 'all-products')
+            .map((cat) => {
+              const coverImg = getCategoryCoverImage(cat, products);
+              const itemCount = getCategoryProductCount(cat, products);
+              return (
+                <button
+                  key={cat.id}
+                  type="button"
+                  onClick={() => navigate(`/category/${cat.slug}`)}
+                  className="group text-left bg-white border-2 border-[#B99A54]/55 hover:border-[#214B38] rounded-2xl overflow-hidden shadow-sm hover:shadow-md transition-all flex flex-col"
+                >
+                  <div className="relative aspect-square w-full overflow-hidden bg-[#E9E0D0]">
+                    <img
+                      src={coverImg}
+                      alt={cat.name}
+                      referrerPolicy="no-referrer"
+                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                    />
+                    <div className="absolute inset-0 bg-gradient-to-t from-[#1A3B2C]/65 via-transparent to-transparent pointer-events-none" />
+                    <span className="absolute bottom-2.5 right-2.5 px-2.5 py-0.5 rounded-md bg-[#F7F2E8]/95 border border-[#B99A54] text-[11px] font-semibold text-[#214B38] tabular-nums">
+                      {itemCount} {itemCount === 1 ? 'Piece' : 'Pieces'}
+                    </span>
+                  </div>
+                  <div className="p-3 sm:p-3.5 flex-1 flex flex-col justify-between gap-1 bg-gradient-to-b from-white to-[#F7F2E8]/60">
+                    <h3 className="font-display text-base sm:text-lg font-bold text-[#214B38] leading-snug group-hover:text-[#743638] transition-colors">
+                      {cat.name}
+                    </h3>
+                    <span className="inline-flex items-center gap-1 text-[11px] font-semibold uppercase tracking-wider text-[#743638]">
+                      Explore <ArrowRight className="h-3 w-3 group-hover:translate-x-0.5 transition-transform" />
+                    </span>
+                  </div>
+                </button>
+              );
+            })}
         </div>
       </section>
 
@@ -150,7 +180,7 @@ export const HomePage: React.FC = () => {
             {settings.featuredHeading}
           </h2>
           <p className="mt-2 text-sm text-[#4A5D52]">
-            Each creation is personally handcrafted in Cuttack with heritage motifs and lasting
+            Each creation is personally handcrafted in Kataka with heritage motifs and lasting
             protective finishes.
           </p>
         </div>
@@ -233,7 +263,7 @@ export const HomePage: React.FC = () => {
               {
                 step: '04.',
                 title: 'Handcrafted & Delivered',
-                desc: 'Carefully handmade in Cuttack and safely bubble-wrapped for pan-India shipping.',
+                desc: 'Carefully handmade in Kataka and safely bubble-wrapped for pan-India shipping.',
               },
             ].map((item) => (
               <div

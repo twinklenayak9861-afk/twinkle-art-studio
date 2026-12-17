@@ -1,5 +1,5 @@
 import { doc, serverTimestamp, setDoc } from 'firebase/firestore';
-import { auth, db, handleFirestoreError, OperationType } from './firebase';
+import { auth, db, OperationType } from './firebase';
 
 export async function compressImageToDataUrl(
   file: File,
@@ -19,39 +19,48 @@ export async function compressImageToDataUrl(
       el.src = bitmapUrl;
     });
 
-    let width = img.naturalWidth || img.width;
-    let height = img.naturalHeight || img.height;
-    if (width > maxDimension || height > maxDimension) {
-      if (width >= height) {
-        height = Math.round((height * maxDimension) / width);
-        width = maxDimension;
-      } else {
-        width = Math.round((width * maxDimension) / height);
-        height = maxDimension;
-      }
-    }
-
-    const canvas = document.createElement('canvas');
-    canvas.width = Math.max(1, width);
-    canvas.height = Math.max(1, height);
-    const ctx = canvas.getContext('2d');
-    if (!ctx) {
-      throw new Error('Image processing is not available in this browser.');
-    }
-    ctx.drawImage(img, 0, 0, width, height);
-
+    const maxSteps = Array.from(new Set([maxDimension, 840, 640, 480].filter((d) => d <= maxDimension || d < 1080)));
     let mimeType: 'image/webp' | 'image/jpeg' = 'image/webp';
-    let dataUrl = canvas.toDataURL('image/webp', targetQuality);
-    if (!dataUrl.startsWith('data:image/webp')) {
-      mimeType = 'image/jpeg';
-      dataUrl = canvas.toDataURL('image/jpeg', targetQuality);
-    }
+    let dataUrl = '';
 
-    // Step down quality if still larger than 360k chars (~270KB) to fit well within Firestore limits
-    let q = targetQuality;
-    while (dataUrl.length > 360000 && q > 0.45) {
-      q -= 0.1;
-      dataUrl = canvas.toDataURL(mimeType, q);
+    for (const dim of maxSteps) {
+      let width = img.naturalWidth || img.width;
+      let height = img.naturalHeight || img.height;
+      if (width > dim || height > dim) {
+        if (width >= height) {
+          height = Math.round((height * dim) / width);
+          width = dim;
+        } else {
+          width = Math.round((width * dim) / height);
+          height = dim;
+        }
+      }
+
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.max(1, width);
+      canvas.height = Math.max(1, height);
+      const ctx = canvas.getContext('2d');
+      if (!ctx) {
+        throw new Error('Image processing is not available in this browser.');
+      }
+      ctx.drawImage(img, 0, 0, width, height);
+
+      mimeType = 'image/webp';
+      dataUrl = canvas.toDataURL('image/webp', targetQuality);
+      if (!dataUrl.startsWith('data:image/webp')) {
+        mimeType = 'image/jpeg';
+        dataUrl = canvas.toDataURL('image/jpeg', targetQuality);
+      }
+
+      let q = targetQuality;
+      while (dataUrl.length > 350000 && q > 0.42) {
+        q -= 0.1;
+        dataUrl = canvas.toDataURL(mimeType, q);
+      }
+
+      if (dataUrl.length <= 385000) {
+        break;
+      }
     }
 
     if (dataUrl.length > 395000) {
@@ -88,7 +97,9 @@ export async function uploadStudioImage(
       createdAt: serverTimestamp(),
     });
   } catch (error) {
-    handleFirestoreError(error, OperationType.CREATE, `mediaAssets/${mediaId}`);
+    console.error(`Media upload failed (${OperationType.CREATE} mediaAssets/${mediaId}):`, error);
+    const msg = error instanceof Error ? error.message : 'Unable to save image to database.';
+    throw new Error(msg);
   }
 
   return {

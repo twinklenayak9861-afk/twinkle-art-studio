@@ -5,7 +5,7 @@ import { buildWhatsAppUrl } from '../data/studioDefaults';
 import { BrandLogo } from './BrandLogo';
 
 export const Footer: React.FC = () => {
-  const { navigate, settings, isOwner } = useStudio();
+  const { navigate, settings, categories, isOwner } = useStudio();
 
   const whatsappUrl = buildWhatsAppUrl(
     `Hello ${settings.ownerName}, I visited ${settings.businessName} and would love to enquire about your handmade artworks.`,
@@ -16,6 +16,19 @@ export const Footer: React.FC = () => {
   const youtubeClean = settings.youtubeHandle.startsWith('@')
     ? settings.youtubeHandle
     : `@${settings.youtubeHandle}`;
+
+  const footerCollectionLinks = [
+    ...categories
+      .filter((c) => c.isActive)
+      .slice(0, 9)
+      .map((c) => ({
+        label: c.name,
+        path: c.slug === 'all-products' ? '/products' : `/category/${c.slug}`,
+      })),
+    { label: 'Design Your Own', path: '/design-your-own' },
+    { label: 'About Me', path: '/about' },
+    { label: 'Customer Reviews', path: '/reviews' },
+  ];
 
   return (
     <footer className="bg-[#214B38] text-[#F7F2E8] border-t-2 border-[#B99A54]">
@@ -44,19 +57,7 @@ export const Footer: React.FC = () => {
             Collections &amp; Studio
           </h3>
           <ul className="space-y-2.5 text-sm text-[#E9E0D0]">
-            {[
-              { label: 'All Products', path: '/products' },
-              { label: 'Jagannath Art', path: '/category/jagannath-art' },
-              { label: 'Mandala Art', path: '/category/mandala-art' },
-              { label: 'Wall Hanging & Wall Decor', path: '/category/wall-hanging-wall-decor' },
-              { label: 'Puja Backdrop', path: '/category/puja-backdrop' },
-              { label: 'Handmade Puja Decor', path: '/category/handmade-puja-decor' },
-              { label: 'Wooden Pidha & Diya Stand', path: '/category/wooden-pidha' },
-              { label: 'Customised Gifts', path: '/category/customised-gifts' },
-              { label: 'Design Your Own', path: '/design-your-own' },
-              { label: 'About Me', path: '/about' },
-              { label: 'Customer Reviews', path: '/reviews' },
-            ].map((item) => (
+            {footerCollectionLinks.map((item) => (
               <li key={item.path}>
                 <a
                   href={item.path}

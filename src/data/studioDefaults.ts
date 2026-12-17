@@ -5,10 +5,10 @@ export const STUDIO_WHATSAPP_DIGITS = '918480339675';
 export const DEFAULT_SITE_SETTINGS: SiteSettings = {
   businessName: 'TWINKLE ART STUDIO',
   ownerName: 'Twinkle Nayak',
-  location: 'Cuttack, Odisha, India',
+  location: 'Kataka, Odisha, India',
   tagline: 'Create • Decorate • Treasure Forever.',
   announcementText:
-    'Handmade with love in Cuttack, Odisha — Minimum 10 days preparation for bespoke & heritage artworks | Pan-India shipping',
+    'Handmade with love in Kataka, Odisha — Minimum 10 days preparation for bespoke & heritage artworks | Pan-India shipping',
   heroHeading: 'Art That Tells a Story, Handmade with Love.',
   heroDescription:
     "Discover unique handmade creations inspired by Odisha's culture, traditions and devotion.",
@@ -16,7 +16,7 @@ export const DEFAULT_SITE_SETTINGS: SiteSettings = {
   logoUrl: '/assets/twinkle-logo.png',
   aboutHeading: 'About My Creative Journey',
   aboutContent:
-    "Hello! I'm Twinkle Nayak, the creative mind behind Twinkle Art Studio, based in Cuttack, Odisha.\n\nI create unique handmade decorative artwork inspired by Odisha's culture, traditional art, devotion and creativity.\n\nEvery creation is personally handmade with care, patience and attention to detail.\n\nMy aim is to turn creative ideas into beautiful handmade treasures.",
+    "Hello! I'm Twinkle Nayak, the creative mind behind Twinkle Art Studio, based in Kataka, Odisha.\n\nI create unique handmade decorative artwork inspired by Odisha's culture, traditional art, devotion and creativity.\n\nEvery creation is personally handmade with care, patience and attention to detail.\n\nMy aim is to turn creative ideas into beautiful handmade treasures.",
   featuredHeading: 'Featured & Signature Creations',
   bestSellerHeading: 'Best Selling Products',
   newArrivalHeading: 'New Arrivals',
@@ -30,9 +30,9 @@ export const DEFAULT_SITE_SETTINGS: SiteSettings = {
   packagingNote: 'Every artwork is carefully bubble-wrapped and boxed in protective packaging.',
   shippingNote: 'Shipping across India — delivery details are personally confirmed with you.',
   showReviewsPublicly: true,
-  seoTitle: 'TWINKLE ART STUDIO | Handmade Odisha & Jagannath Art — Cuttack',
+  seoTitle: 'TWINKLE ART STUDIO | Handmade Odisha & Jagannath Art — Kataka',
   seoDescription:
-    'Shop handmade Jagannath dot mandala art, Puja Backdrops, Handmade Puja Decor, Wooden Pidha, Diya Stands, and customised gifts by Twinkle Nayak in Cuttack, Odisha.',
+    'Shop handmade Jagannath dot mandala art, Puja Backdrops, Handmade Puja Decor, Wooden Pidha, Diya Stands, and customised gifts by Twinkle Nayak in Kataka, Odisha.',
 };
 
 export const LEGACY_CATEGORY_IDS = [
@@ -60,6 +60,7 @@ export const INITIAL_CATEGORIES: Category[] = [
     name: 'All Products',
     slug: 'all-products',
     description: 'Complete collection of handmade creations from Twinkle Art Studio.',
+    imageUrl: '/src/assets/images/product_terracotta_puja_1797433693509.jpg',
     displayOrder: 1,
     isActive: true,
   },
@@ -68,6 +69,7 @@ export const INITIAL_CATEGORIES: Category[] = [
     name: 'Jagannath Art',
     slug: 'jagannath-art',
     description: 'Only Jagannath Art — sacred Lord Jagannath dot mandala and devotional artworks.',
+    imageUrl: '/src/assets/images/hero_jagannath_mandala_1797433691895.jpg',
     subCategories: ['Only Jagannath Art'],
     displayOrder: 2,
     isActive: true,
@@ -77,6 +79,7 @@ export const INITIAL_CATEGORIES: Category[] = [
     name: 'Mandala Art',
     slug: 'mandala-art',
     description: 'Handmade Mandala Designs crafted with intricate dots and protective finishes.',
+    imageUrl: '/src/assets/images/cat_mandala_art_1797524166017.jpg',
     subCategories: ['Handmade Mandala Designs'],
     displayOrder: 3,
     isActive: true,
@@ -86,8 +89,19 @@ export const INITIAL_CATEGORIES: Category[] = [
     name: 'Wall Hanging & Wall Decor',
     slug: 'wall-hanging-wall-decor',
     description: 'Ready-to-hang Jagannath Art and Mandala Art wall decor pieces.',
+    imageUrl: '/assets/aistudio/WhatsApp_Image_2026-12-17_at_11.25.56_125000f1.jpeg',
     subCategories: ['Jagannath Art', 'Mandala Art'],
     displayOrder: 4,
+    isActive: true,
+  },
+  {
+    id: 'mirror-art',
+    name: 'Wall Decor Mirror',
+    slug: 'mirror-art',
+    description: 'Handmade Dot Mandala Mirror Wall Decor and decorative craft mirrors.',
+    imageUrl: '/src/assets/images/product_mandala_mirror_1797433691898.jpg',
+    subCategories: ['Handmade Mirror Wall Decor'],
+    displayOrder: 5,
     isActive: true,
   },
   {
@@ -95,8 +109,9 @@ export const INITIAL_CATEGORIES: Category[] = [
     name: 'Puja Backdrop',
     slug: 'puja-backdrop',
     description: 'Devotional Jagannath Art and Navdurga Art backdrops for festive and daily mandirs.',
+    imageUrl: '/src/assets/images/product_lipan_jagannath_1797433693853.jpg',
     subCategories: ['Jagannath Art', 'Navdurga Art'],
-    displayOrder: 5,
+    displayOrder: 6,
     isActive: true,
   },
   {
@@ -104,8 +119,9 @@ export const INITIAL_CATEGORIES: Category[] = [
     name: 'Handmade Puja Decor',
     slug: 'handmade-puja-decor',
     description: 'Sacred Jagannath Art and Navdurga Art handmade festive puja accents and kalash sets.',
+    imageUrl: '/src/assets/images/product_navadurga_round_1797433692923.jpg',
     subCategories: ['Jagannath Art', 'Navdurga Art'],
-    displayOrder: 6,
+    displayOrder: 7,
     isActive: true,
   },
   {
@@ -113,8 +129,9 @@ export const INITIAL_CATEGORIES: Category[] = [
     name: 'Wooden Pidha',
     slug: 'wooden-pidha',
     description: 'Hand-Painted Wooden Pidha crafted with auspicious traditional Odisha motifs.',
+    imageUrl: '/src/assets/images/cat_wooden_pidha_1797524166687.jpg',
     subCategories: ['Hand-Painted Wooden Pidha'],
-    displayOrder: 7,
+    displayOrder: 8,
     isActive: true,
   },
   {
@@ -122,8 +139,9 @@ export const INITIAL_CATEGORIES: Category[] = [
     name: 'Diya Stand',
     slug: 'diya-stand',
     description: 'Hand-Painted Wooden Diya Stand for mandir rituals and festive lighting.',
+    imageUrl: '/src/assets/images/cat_diya_stand_1797524167384.jpg',
     subCategories: ['Hand-Painted Wooden Diya Stand'],
-    displayOrder: 8,
+    displayOrder: 9,
     isActive: true,
   },
   {
@@ -131,8 +149,9 @@ export const INITIAL_CATEGORIES: Category[] = [
     name: 'Handmade Wooden Decor',
     slug: 'handmade-wooden-decor',
     description: 'Wooden Decorative Items and Hand-Painted Wooden Art keepsakes.',
+    imageUrl: '/src/assets/images/product_wooden_mandala_1797433694200.jpg',
     subCategories: ['Wooden Decorative Items', 'Hand-Painted Wooden Art'],
-    displayOrder: 9,
+    displayOrder: 10,
     isActive: true,
   },
   {
@@ -140,17 +159,59 @@ export const INITIAL_CATEGORIES: Category[] = [
     name: 'Customised Gifts',
     slug: 'customised-gifts',
     description: 'Personalised Handmade Gifts and Custom Art Designs crafted for special milestones.',
+    imageUrl: '/src/assets/images/cat_customised_gifts_1797524168212.jpg',
     subCategories: ['Personalised Handmade Gifts', 'Custom Art Designs'],
-    displayOrder: 10,
+    displayOrder: 11,
+    isActive: true,
+  },
+  {
+    id: 'crochet-key-rings',
+    name: 'Crochet Key Rings',
+    slug: 'crochet-key-rings',
+    description: 'Lightweight, cute handcrafted yarn crochet flower and heart keychains with durable metal key rings.',
+    imageUrl: '/src/assets/images/cat_crochet_crafts_1797524168175.jpg',
+    subCategories: ['Crochet Flower Keychain', 'Crochet Heart Keychain'],
+    displayOrder: 12,
+    isActive: true,
+  },
+  {
+    id: 'thakur-sinhasan',
+    name: 'Thakur Sinhasan',
+    slug: 'thakur-sinhasan',
+    description: 'Handmade hand-painted wooden Thakur Sinhasan crafted for Lord Jagannath and home mandirs.',
+    imageUrl: '/src/assets/images/cat_thakur_sinhasan_1797525351512.jpg',
+    subCategories: ['Hand-Painted Wooden Sinhasan'],
+    displayOrder: 13,
+    isActive: true,
+  },
+  {
+    id: 'wooden-puja-stool',
+    name: 'Wooden Puja Stool',
+    slug: 'wooden-puja-stool',
+    description: 'Handmade hand-painted wooden Puja Stool & Chowki with auspicious Odisha Chita art.',
+    imageUrl: '/src/assets/images/cat_puja_stool_1797525354312.jpg',
+    subCategories: ['Hand-Painted Wooden Puja Stool'],
+    displayOrder: 14,
+    isActive: true,
+  },
+  {
+    id: 'manabasa-khatuli',
+    name: 'Manabasa Khatuli',
+    slug: 'manabasa-khatuli',
+    description: 'Authentic Odia Manabasa Gurubar Khatuli hand-painted with Maa Laxmi Jhoti & Chita motifs.',
+    imageUrl: '/src/assets/images/cat_manabasa_khatuli_1797525351952.jpg',
+    subCategories: ['Odia Manabasa Khatuli'],
+    displayOrder: 15,
     isActive: true,
   },
   {
     id: 'other-handmade-art-crafts',
     name: 'Other Handmade Art & Crafts',
     slug: 'other-handmade-art-crafts',
-    description: 'Other Creative Handmade Products crafted with care in Cuttack, Odisha.',
+    description: 'Other Creative Handmade Products crafted with care in Kataka, Odisha.',
+    imageUrl: '/assets/aistudio/WhatsApp_Image_2026-12-17_at_21.48.01_05a859d4.jpeg',
     subCategories: ['Other Creative Handmade Products'],
-    displayOrder: 11,
+    displayOrder: 16,
     isActive: true,
   },
 ];
@@ -164,9 +225,11 @@ export const INITIAL_PRODUCTS: Product[] = [
       'Hand-painted circular black dot-mandala Lord Jagannath artwork adorned with crimson, royal blue, pink, and antique gold dots plus silver teardrop mirror accents.',
     categoryId: 'jagannath-art',
     categoryName: 'Jagannath Art',
+    additionalCategoryIds: ['wall-hanging-wall-decor', 'handmade-puja-decor'],
     subCategory: 'Only Jagannath Art',
-    images: ['/src/assets/images/hero_jagannath_mandala_1797433691895.jpg'],
+    images: ['/assets/aistudio/WhatsApp_Image_2026-12-17_at_11.25.56_125000f1.jpeg'],
     variants: [{ size: '12 Inches', price: 639 }],
+    colorOptions: ['Black & Gold', 'Royal Blue', 'Maroon Red', 'Custom Colour'],
     basePrice: 639,
     availability: 'made_to_order',
     isPublished: true,
@@ -184,14 +247,16 @@ export const INITIAL_PRODUCTS: Product[] = [
       'Circular black Lord Jagannath dot mandala crafted with sky-blue, turquoise, royal blue, and crisp white dots with protective varnish finish.',
     categoryId: 'jagannath-art',
     categoryName: 'Jagannath Art',
+    additionalCategoryIds: ['wall-hanging-wall-decor', 'handmade-puja-decor'],
     subCategory: 'Only Jagannath Art',
-    images: [],
+    images: ['/assets/aistudio/WhatsApp_Image_2026-12-17_at_11.25.58__1__2b3d7bbb.jpeg'],
     variants: [
       { size: '12" × 12"', price: 589 },
       { size: '24" × 24"', price: 789 },
       { size: '36" × 36"', price: 1089 },
       { size: '48" × 48"', price: 1489 },
     ],
+    colorOptions: ['Sky Blue & Turquoise', 'Royal Blue', 'Black & White', 'Custom Colour'],
     basePrice: 589,
     availability: 'made_to_order',
     isPublished: true,
@@ -209,9 +274,11 @@ export const INITIAL_PRODUCTS: Product[] = [
       'Square crimson-red traditional mandala featuring a hand-drawn white lotus center, cowrie shell flower clusters, Odisha Pasapalli checkerboard corners, and mirror border.',
     categoryId: 'mandala-art',
     categoryName: 'Mandala Art',
+    additionalCategoryIds: ['wall-hanging-wall-decor', 'handmade-puja-decor', 'puja-backdrop'],
     subCategory: 'Handmade Mandala Designs',
-    images: [],
+    images: ['/assets/aistudio/WhatsApp_Image_2026-12-17_at_11.25.55_043506b2.jpeg'],
     variants: [{ size: '17" × 17"', price: 739 }],
+    colorOptions: ['Crimson Red', 'Sindoor Maroon', 'Deep Green', 'Custom Colour'],
     basePrice: 739,
     availability: 'made_to_order',
     isPublished: true,
@@ -229,14 +296,16 @@ export const INITIAL_PRODUCTS: Product[] = [
       'Circular Lord Jagannath wall hanging framed with traditional red-black-white Pasapalli checkerboard segments and white-green triangular mirror work.',
     categoryId: 'wall-hanging-wall-decor',
     categoryName: 'Wall Hanging & Wall Decor',
+    additionalCategoryIds: ['jagannath-art', 'handmade-puja-decor'],
     subCategory: 'Jagannath Art',
-    images: [],
+    images: ['/assets/aistudio/WhatsApp_Image_2026-12-17_at_11.25.59_8025fe35.jpeg'],
     variants: [
       { size: '12" × 12"', price: 599 },
       { size: '24" × 24"', price: 799 },
       { size: '36" × 36"', price: 999 },
       { size: '48" × 48"', price: 1500 },
     ],
+    colorOptions: ['Red & Black', 'Green & Gold', 'Blue & White', 'Custom Colour'],
     basePrice: 599,
     availability: 'made_to_order',
     isPublished: true,
@@ -254,14 +323,16 @@ export const INITIAL_PRODUCTS: Product[] = [
       'Circular black Jagannath mandala with concentric royal-blue dot rings, crisp white floral swirl motifs, and red-white Pasapalli accents.',
     categoryId: 'wall-hanging-wall-decor',
     categoryName: 'Wall Hanging & Wall Decor',
+    additionalCategoryIds: ['jagannath-art', 'handmade-puja-decor'],
     subCategory: 'Jagannath Art',
-    images: [],
+    images: ['/assets/aistudio/WhatsApp_Image_2026-12-17_at_11.25.57__1__fcba842b.jpeg'],
     variants: [
       { size: '12" × 12"', price: 649 },
       { size: '24" × 24"', price: 849 },
       { size: '36" × 36"', price: 1049 },
       { size: '48" × 48"', price: 1549 },
     ],
+    colorOptions: ['Royal Blue & Black', 'Turquoise', 'Crimson Red', 'Custom Colour'],
     basePrice: 649,
     availability: 'made_to_order',
     isPublished: true,
@@ -277,16 +348,18 @@ export const INITIAL_PRODUCTS: Product[] = [
     slug: 'elegant-handmade-mirror-wall-decor',
     description:
       'Handcrafted circular wall mirror surrounded by turquoise, royal blue, lime green, gold, and tiny mirror dot mandala petals for living rooms and hallways.',
-    categoryId: 'wall-hanging-wall-decor',
-    categoryName: 'Wall Hanging & Wall Decor',
-    subCategory: 'Mandala Art',
-    images: ['/src/assets/images/product_mandala_mirror_1797433691898.jpg'],
+    categoryId: 'mirror-art',
+    categoryName: 'Wall Decor Mirror',
+    additionalCategoryIds: ['customised-gifts', 'wall-hanging-wall-decor', 'mandala-art'],
+    subCategory: 'Handmade Mirror Wall Decor',
+    images: ['/assets/aistudio/WhatsApp_Image_2026-12-17_at_11.25.58_08fd8e8d.jpeg'],
     variants: [
       { size: '12" × 12"', price: 699 },
       { size: '24" × 24"', price: 899 },
       { size: '36" × 36"', price: 1199 },
       { size: '48" × 48"', price: 1699 },
     ],
+    colorOptions: ['Turquoise & Lime', 'Gold & Maroon', 'Royal Blue', 'Custom Colour'],
     basePrice: 699,
     availability: 'in_stock',
     isPublished: true,
@@ -304,9 +377,11 @@ export const INITIAL_PRODUCTS: Product[] = [
       'Handmade circular Navadurga setup depicting Maa Durga at the center surrounded by all eight sacred Navadurga forms inside antique gold rings and intricate dot border.',
     categoryId: 'handmade-puja-decor',
     categoryName: 'Handmade Puja Decor',
+    additionalCategoryIds: ['wall-hanging-wall-decor'],
     subCategory: 'Navdurga Art',
-    images: ['/src/assets/images/product_navadurga_round_1797433692923.jpg'],
+    images: ['/assets/aistudio/WhatsApp_Image_2026-12-17_at_11.25.56__1__82e168a6.jpeg'],
     variants: [{ size: '18 Inches', price: 2500 }],
+    colorOptions: ['Antique Gold & Black', 'Deep Maroon & Gold', 'Custom Colour'],
     basePrice: 2500,
     availability: 'made_to_order',
     isPublished: true,
@@ -325,8 +400,9 @@ export const INITIAL_PRODUCTS: Product[] = [
     categoryId: 'puja-backdrop',
     categoryName: 'Puja Backdrop',
     subCategory: 'Navdurga Art',
-    images: ['/src/assets/images/product_navadurga_round_1797433692923.jpg'],
+    images: ['/assets/aistudio/WhatsApp_Image_2026-12-17_at_11.25.56__1__82e168a6.jpeg'],
     variants: [{ size: '18 Inches', price: 2500 }],
+    colorOptions: ['Antique Gold & Black', 'Deep Maroon & Gold', 'Custom Colour'],
     basePrice: 2500,
     availability: 'made_to_order',
     isPublished: true,
@@ -344,9 +420,11 @@ export const INITIAL_PRODUCTS: Product[] = [
       'Hand-painted traditional sindoor-red wooden Puja Pidha decorated with auspicious white Odisha Chita & Jhoti motifs for daily rituals, Kalash, and festive worship.',
     categoryId: 'wooden-pidha',
     categoryName: 'Wooden Pidha',
+    additionalCategoryIds: ['handmade-wooden-decor', 'handmade-puja-decor'],
     subCategory: 'Hand-Painted Wooden Pidha',
-    images: [],
+    images: ['/assets/aistudio/WhatsApp_Image_2026-12-17_at_11.25.58__2__c0d19ef3.jpeg'],
     variants: [{ size: '10" × 5"', price: 250 }],
+    colorOptions: ['Sindoor Red & White', 'Yellow & Red', 'Maroon & Gold', 'Custom Colour'],
     basePrice: 250,
     availability: 'in_stock',
     isPublished: true,
@@ -364,9 +442,11 @@ export const INITIAL_PRODUCTS: Product[] = [
       'Traditional red and white hand-painted wooden pedestal stand crafted to elevate diyas, incense holders, or sacred kalash arrangements in your mandir.',
     categoryId: 'diya-stand',
     categoryName: 'Diya Stand',
+    additionalCategoryIds: ['handmade-wooden-decor', 'handmade-puja-decor'],
     subCategory: 'Hand-Painted Wooden Diya Stand',
-    images: [],
+    images: ['/assets/aistudio/WhatsApp_Image_2026-12-17_at_11.25.57_59700b6e.jpeg'],
     variants: [{ size: 'Standard Pillar Stand', price: 300 }],
+    colorOptions: ['Red & White', 'Yellow & Red', 'Maroon & Gold', 'Custom Colour'],
     basePrice: 300,
     availability: 'in_stock',
     isPublished: true,
@@ -381,17 +461,19 @@ export const INITIAL_PRODUCTS: Product[] = [
     name: 'Photo Customization Mandala Frame — Personalised Memory Art',
     slug: 'photo-customization-mandala-frame',
     description:
-      'Turn your treasured family or couple photographs into a vibrant hand-painted circular dot-mandala wall keepsake. Ideal for birthdays, weddings, and anniversaries.',
+      'Turn your memories into a beautiful handmade mandala photo frame & poster — crafted with vibrant colours, long-lasting finish, and intricate dot-mandala border. Ideal for birthdays, weddings, and anniversaries.',
     categoryId: 'customised-gifts',
     categoryName: 'Customised Gifts',
+    additionalCategoryIds: ['mandala-art', 'wall-hanging-wall-decor'],
     subCategory: 'Personalised Handmade Gifts',
-    images: [],
+    images: ['/assets/aistudio/WhatsApp_Image_2026-12-17_at_11.25.56__2__0cd6baae.jpeg'],
     variants: [
       { size: '12" × 12"', price: 749 },
       { size: '24" × 24"', price: 949 },
       { size: '36" × 36"', price: 1349 },
       { size: '48" × 48"', price: 1749 },
     ],
+    colorOptions: ['Teal & Gold', 'Crimson & Gold', 'Pastel Pink', 'Custom Colour'],
     basePrice: 749,
     availability: 'made_to_order',
     isPublished: true,
@@ -412,6 +494,7 @@ export const INITIAL_PRODUCTS: Product[] = [
     subCategory: 'Jagannath Art',
     images: ['/src/assets/images/product_terracotta_puja_1797433693509.jpg'],
     variants: [{ size: 'Kalash + Stand Set', price: 650 }],
+    colorOptions: ['Deep Red & Mirror', 'Yellow & Red', 'Emerald & Gold', 'Custom Colour'],
     basePrice: 650,
     availability: 'made_to_order',
     isPublished: true,
@@ -432,6 +515,7 @@ export const INITIAL_PRODUCTS: Product[] = [
     subCategory: 'Jagannath Art',
     images: ['/src/assets/images/product_lipan_jagannath_1797433693853.jpg'],
     variants: [{ size: '12 Inches', price: 649 }],
+    colorOptions: ['Emerald Green', 'Royal Blue', 'Maroon Red', 'Custom Colour'],
     basePrice: 649,
     availability: 'made_to_order',
     isPublished: true,
@@ -452,6 +536,7 @@ export const INITIAL_PRODUCTS: Product[] = [
     subCategory: 'Only Jagannath Art',
     images: [],
     variants: [{ size: '12 Inches', price: 639 }],
+    colorOptions: ['Royal Blue & Gold', 'Black & Turquoise', 'Crimson Red', 'Custom Colour'],
     basePrice: 639,
     availability: 'made_to_order',
     isPublished: true,
@@ -459,6 +544,219 @@ export const INITIAL_PRODUCTS: Product[] = [
     isBestSeller: false,
     isNewArrival: true,
     displayOrder: 14,
+    preparationDays: 10,
+  },
+  {
+    id: 'prod-handmade-crochet-key-ring',
+    name: 'Handmade Crochet Rose Flower Key Ring (Purple & Crimson)',
+    slug: 'handmade-crochet-key-ring',
+    description:
+      'Lightweight, stylish handmade yarn rose flower key ring crafted with delicate pearl/gold bead center and premium silver key ring clasp — great for bags, keys, and return gifts.',
+    categoryId: 'crochet-key-rings',
+    categoryName: 'Crochet Key Rings',
+    additionalCategoryIds: ['other-handmade-art-crafts', 'customised-gifts'],
+    subCategory: 'Crochet Flower Keychain',
+    images: [
+      '/assets/aistudio/WhatsApp_Image_2026-12-17_at_21.48.01_05a859d4.jpeg',
+      '/assets/aistudio/WhatsApp_Image_2026-12-17_at_21.51.56_510ca9d2.jpeg',
+      '/assets/aistudio/WhatsApp_Image_2026-12-17_at_21.47.58_f21fb837.jpeg',
+    ],
+    variants: [
+      { size: 'Single Key Ring', price: 47 },
+      { size: 'Set of 2 Key Rings', price: 90 },
+      { size: 'Gift Pack of 5', price: 220 },
+    ],
+    colorOptions: [
+      'Deep Purple',
+      'Crimson Red',
+      'Violet',
+      'Yellow',
+      'Pastel Pink',
+      'Sky Blue',
+      'Custom Colour',
+    ],
+    basePrice: 47,
+    availability: 'in_stock',
+    isPublished: true,
+    isFeatured: true,
+    isBestSeller: true,
+    isNewArrival: true,
+    displayOrder: 15,
+    preparationDays: 5,
+  },
+  {
+    id: 'prod-crochet-royal-blue-pearl-keyring',
+    name: 'Royal Blue Pearl-Center Crochet Flower Keychain',
+    slug: 'royal-blue-pearl-crochet-flower-keychain',
+    description:
+      'Vibrant royal blue layered crochet flower keychain finished with a classic white pearl bead center and sturdy metal keyring — lightweight & durable everyday accessory.',
+    categoryId: 'crochet-key-rings',
+    categoryName: 'Crochet Key Rings',
+    additionalCategoryIds: ['other-handmade-art-crafts', 'customised-gifts'],
+    subCategory: 'Crochet Flower Keychain',
+    images: ['/assets/aistudio/WhatsApp_Image_2026-12-17_at_21.47.59_2f766275.jpeg'],
+    variants: [
+      { size: 'Single Key Ring', price: 47 },
+      { size: 'Set of 2 Key Rings', price: 90 },
+      { size: 'Gift Pack of 5', price: 220 },
+    ],
+    colorOptions: [
+      'Royal Blue',
+      'Crimson Red',
+      'Deep Purple',
+      'Pastel Pink',
+      'Yellow',
+      'Custom Colour',
+    ],
+    basePrice: 47,
+    availability: 'in_stock',
+    isPublished: true,
+    isFeatured: false,
+    isBestSeller: false,
+    isNewArrival: true,
+    displayOrder: 16,
+    preparationDays: 5,
+  },
+  {
+    id: 'prod-crochet-green-cream-flower-keyring',
+    name: 'Leaf Green & Cream Lacy Crochet Flower Keychain',
+    slug: 'green-cream-lacy-crochet-flower-keychain',
+    description:
+      'Two-tone leaf green and cream scalloped crochet flower keychain featuring a golden bead center and premium silver chain — perfect for gifting and handbag charm.',
+    categoryId: 'crochet-key-rings',
+    categoryName: 'Crochet Key Rings',
+    additionalCategoryIds: ['other-handmade-art-crafts', 'customised-gifts'],
+    subCategory: 'Crochet Flower Keychain',
+    images: ['/assets/aistudio/WhatsApp_Image_2026-12-17_at_21.48.00__1__70096029.jpeg'],
+    variants: [
+      { size: 'Single Key Ring', price: 47 },
+      { size: 'Set of 2 Key Rings', price: 90 },
+      { size: 'Gift Pack of 5', price: 220 },
+    ],
+    colorOptions: [
+      'Mint Green',
+      'Emerald Green',
+      'Sky Blue',
+      'Pastel Pink',
+      'Yellow',
+      'Custom Colour',
+    ],
+    basePrice: 47,
+    availability: 'in_stock',
+    isPublished: true,
+    isFeatured: false,
+    isBestSeller: false,
+    isNewArrival: true,
+    displayOrder: 17,
+    preparationDays: 5,
+  },
+  {
+    id: 'prod-crochet-heart-cowrie-keyring',
+    name: 'Purple Crochet Heart Keychain with Cowrie Shell & Bead Charm',
+    slug: 'purple-crochet-heart-cowrie-shell-keychain',
+    description:
+      'Hand-crocheted purple heart keychain adorned with delicate white-gold beads and natural cowrie shell charm — adds handmade Odisha charm to keys, totes, and gifts.',
+    categoryId: 'crochet-key-rings',
+    categoryName: 'Crochet Key Rings',
+    additionalCategoryIds: ['other-handmade-art-crafts', 'customised-gifts'],
+    subCategory: 'Crochet Heart Keychain',
+    images: ['/assets/aistudio/WhatsApp_Image_2026-12-17_at_21.48.00_2e29f11e.jpeg'],
+    variants: [
+      { size: 'Single Key Ring', price: 47 },
+      { size: 'Set of 2 Key Rings', price: 90 },
+      { size: 'Gift Pack of 5', price: 220 },
+    ],
+    colorOptions: [
+      'Deep Purple',
+      'Crimson Red',
+      'Pastel Pink',
+      'Royal Blue',
+      'Yellow',
+      'Custom Colour',
+    ],
+    basePrice: 47,
+    availability: 'in_stock',
+    isPublished: true,
+    isFeatured: true,
+    isBestSeller: false,
+    isNewArrival: true,
+    displayOrder: 18,
+    preparationDays: 5,
+  },
+  {
+    id: 'prod-handmade-wooden-thakur-sinhasan',
+    name: 'Handmade Hand-Painted Wooden Thakur Sinhasan',
+    slug: 'handmade-wooden-thakur-sinhasan',
+    description:
+      'Traditional handmade wooden Thakur Sinhasan hand-painted with sacred Odisha Chita, lotus, and antique gold details for Lord Jagannath & home mandirs. Custom sizes available.',
+    categoryId: 'thakur-sinhasan',
+    categoryName: 'Thakur Sinhasan',
+    additionalCategoryIds: ['handmade-wooden-decor', 'handmade-puja-decor'],
+    subCategory: 'Hand-Painted Wooden Sinhasan',
+    images: [],
+    variants: [
+      { size: 'Small Mandir Size', price: 1200 },
+      { size: 'Medium Mandir Size', price: 1800 },
+      { size: 'Large Custom Sinhasan', price: 2500 },
+    ],
+    colorOptions: ['Sindoor Red & White', 'Maroon & Gold', 'Yellow & Red', 'Custom Colour'],
+    basePrice: 1200,
+    availability: 'made_to_order',
+    isPublished: true,
+    isFeatured: false,
+    isBestSeller: false,
+    isNewArrival: true,
+    displayOrder: 19,
+    preparationDays: 12,
+  },
+  {
+    id: 'prod-handmade-wooden-puja-stool',
+    name: 'Handmade Hand-Painted Wooden Puja Stool (Chowki)',
+    slug: 'handmade-wooden-puja-stool',
+    description:
+      'Sturdy handmade wooden Puja Stool hand-painted with auspicious Odisha Jhoti & Chita motifs for keeping idols, kalash, or ceremonial puja rituals.',
+    categoryId: 'wooden-puja-stool',
+    categoryName: 'Wooden Puja Stool',
+    additionalCategoryIds: ['handmade-wooden-decor', 'handmade-puja-decor'],
+    subCategory: 'Hand-Painted Wooden Puja Stool',
+    images: [],
+    variants: [
+      { size: 'Standard Puja Stool', price: 499 },
+      { size: 'Large Puja Stool', price: 799 },
+    ],
+    colorOptions: ['Sindoor Red & White', 'Maroon & Gold', 'Yellow & Red', 'Custom Colour'],
+    basePrice: 499,
+    availability: 'made_to_order',
+    isPublished: true,
+    isFeatured: false,
+    isBestSeller: false,
+    isNewArrival: true,
+    displayOrder: 20,
+    preparationDays: 10,
+  },
+  {
+    id: 'prod-odia-manabasa-khatuli',
+    name: 'Traditional Odia Hand-Painted Manabasa Khatuli (Jhoti Chita)',
+    slug: 'odia-hand-painted-manabasa-khatuli',
+    description:
+      'Authentic Odia culture Manabasa Gurubar wooden Khatuli hand-painted with auspicious white Jhoti Chita paddy, Maa Laxmi pada chihna, lotus, and conch motifs.',
+    categoryId: 'manabasa-khatuli',
+    categoryName: 'Manabasa Khatuli',
+    additionalCategoryIds: ['wooden-puja-stool', 'handmade-wooden-decor', 'handmade-puja-decor'],
+    subCategory: 'Odia Manabasa Khatuli',
+    images: [],
+    variants: [
+      { size: 'Standard Manabasa Khatuli', price: 650 },
+      { size: 'Large Manabasa Khatuli', price: 950 },
+    ],
+    colorOptions: ['Sindoor Red & White', 'Yellow & White', 'Maroon & Gold', 'Custom Colour'],
+    basePrice: 650,
+    availability: 'made_to_order',
+    isPublished: true,
+    isFeatured: false,
+    isBestSeller: false,
+    isNewArrival: true,
+    displayOrder: 21,
     preparationDays: 10,
   },
 ];
@@ -476,7 +774,7 @@ export const INITIAL_FAQS: FaqItem[] = [
     id: 'faq-shipping',
     question: 'Do you ship across India, and how is the artwork packed?',
     answer:
-      'Yes, I ship safely across India from Cuttack, Odisha. Each creation is multi-layered with protective bubble wrap and packed in a sturdy box. Shipping details and tracking are confirmed directly with you on WhatsApp.',
+      'Yes, I ship safely across India from Kataka, Odisha. Each creation is multi-layered with protective bubble wrap and packed in a sturdy box. Shipping details and tracking are confirmed directly with you on WhatsApp.',
     displayOrder: 2,
     isActive: true,
   },
@@ -513,4 +811,54 @@ export function buildWhatsAppUrl(message: string, rawPhone = STUDIO_WHATSAPP_DIG
 
 export function formatInr(amount: number): string {
   return `₹${Math.round(amount).toLocaleString('en-IN')}`;
+}
+
+export function getColorSwatchHex(colorLabel: string): string | null {
+  const lower = colorLabel.toLowerCase();
+  if (lower.includes('custom')) return null;
+  if (lower.includes('crimson') || lower.includes('sindoor') || lower.includes('red')) return '#B91C1C';
+  if (lower.includes('maroon')) return '#743638';
+  if (lower.includes('pastel pink') || lower.includes('pink')) return '#EC4899';
+  if (lower.includes('sky blue') || lower.includes('turquoise')) return '#0EA5E9';
+  if (lower.includes('royal blue') || lower.includes('blue')) return '#1D4ED8';
+  if (lower.includes('teal')) return '#0D9488';
+  if (lower.includes('mint') || lower.includes('lime')) return '#34D399';
+  if (lower.includes('emerald') || lower.includes('green')) return '#214B38';
+  if (lower.includes('yellow')) return '#EAB308';
+  if (lower.includes('gold')) return '#B99A54';
+  if (lower.includes('lavender') || lower.includes('purple') || lower.includes('violet')) return '#8B5CF6';
+  if (lower.includes('black')) return '#1F2937';
+  if (lower.includes('white') || lower.includes('cream')) return '#F9FAFB';
+  if (lower.includes('orange')) return '#EA580C';
+  return '#B99A54';
+}
+
+export function getCategoryProductCount(category: Category, products: Product[]): number {
+  if (category.slug === 'all-products') return products.length;
+  return products.filter(
+    (p) =>
+      p.categoryId === category.id ||
+      p.categoryName === category.name ||
+      (p.additionalCategoryIds || []).includes(category.id),
+  ).length;
+}
+
+export function getCategoryCoverImage(category: Category, products: Product[]): string {
+  if (category.imageUrl) return category.imageUrl;
+  const fallbackDefault = INITIAL_CATEGORIES.find(
+    (c) => c.id === category.id || c.slug === category.slug,
+  );
+  if (fallbackDefault?.imageUrl) return fallbackDefault.imageUrl;
+  const matchedProduct =
+    category.slug === 'all-products'
+      ? products.find((p) => p.images && p.images.length > 0)
+      : products.find(
+          (p) =>
+            p.images &&
+            p.images.length > 0 &&
+            (p.categoryId === category.id ||
+              p.categoryName === category.name ||
+              (p.additionalCategoryIds || []).includes(category.id)),
+        );
+  return matchedProduct?.images[0] || '/src/assets/images/hero_jagannath_mandala_1797433691895.jpg';
 }

@@ -156,15 +156,31 @@ interface FirestoreDocument {
 async function fetchPublishedProductsForSitemap(): Promise<Array<{ id: string; slug: string; updatedAt?: string }>> {
   if (!PROJECT_ID) return [];
   try {
-    const endpoint = `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(PROJECT_ID)}/databases/${encodeURIComponent(DATABASE_ID)}/documents/products?pageSize=200`;
-    const response = await fetch(endpoint);
+    const endpoint = `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(PROJECT_ID)}/databases/${encodeURIComponent(DATABASE_ID)}/documents:runQuery`;
+    const response = await fetch(endpoint, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        structuredQuery: {
+          from: [{ collectionId: 'products' }],
+          where: {
+            fieldFilter: {
+              field: { fieldPath: 'isPublished' },
+              op: 'EQUAL',
+              value: { booleanValue: true },
+            },
+          },
+          limit: 200,
+        },
+      }),
+    });
     if (!response.ok) return [];
-    const data = (await response.json()) as { documents?: FirestoreDocument[] };
-    const docs = data.documents ?? [];
+    const rows = (await response.json()) as Array<{ document?: FirestoreDocument }>;
     const result: Array<{ id: string; slug: string; updatedAt?: string }> = [];
-    for (const docItem of docs) {
-      const fields = docItem.fields;
-      if (!fields) continue;
+    for (const row of rows) {
+      const docItem = row.document;
+      const fields = docItem?.fields;
+      if (!docItem || !fields) continue;
       if (fields.isPublished?.booleanValue !== true) continue;
       const docId = docItem.name?.split('/').pop() ?? '';
       const slug = fields.slug?.stringValue || docId;

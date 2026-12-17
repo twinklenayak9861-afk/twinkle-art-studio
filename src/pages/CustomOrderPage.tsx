@@ -7,12 +7,12 @@ import { db, handleFirestoreError, OperationType } from '../lib/firebase';
 import { uploadStudioImage } from '../lib/imageUtils';
 
 export const CustomOrderPage: React.FC = () => {
-  const { firebaseUser, userProfile, signInCustomerWithGoogle, settings, navigate } = useStudio();
+  const { firebaseUser, userProfile, signInCustomerWithGoogle, settings, categories, navigate } = useStudio();
 
   const [customerName, setCustomerName] = useState('');
   const [customerEmail, setCustomerEmail] = useState('');
   const [whatsappNumber, setWhatsappNumber] = useState('');
-  const [artworkType, setArtworkType] = useState('Jagannath Dot Mandala');
+  const [artworkType, setArtworkType] = useState('Jagannath Art');
   const [desiredSize, setDesiredSize] = useState('14 Inches');
   const [preferredColors, setPreferredColors] = useState('');
   const [budget, setBudget] = useState('');
@@ -259,16 +259,14 @@ export const CustomOrderPage: React.FC = () => {
                 onChange={(e) => setArtworkType(e.target.value)}
                 className="w-full px-3.5 py-2.5 text-sm bg-[#F7F2E8]/60 border border-[#B99A54]/50 rounded-lg"
               >
-                <option value="Jagannath Art">Jagannath Art (Only Jagannath Art)</option>
-                <option value="Mandala Art">Mandala Art (Handmade Mandala Designs)</option>
-                <option value="Wall Hanging & Wall Decor">Wall Hanging &amp; Wall Decor (Jagannath / Mandala)</option>
-                <option value="Puja Backdrop">Puja Backdrop (Jagannath / Navdurga Art)</option>
-                <option value="Handmade Puja Decor">Handmade Puja Decor (Jagannath / Navdurga Art)</option>
-                <option value="Wooden Pidha">Wooden Pidha (Hand-Painted Wooden Pidha)</option>
-                <option value="Diya Stand">Diya Stand (Hand-Painted Wooden Diya Stand)</option>
-                <option value="Handmade Wooden Decor">Handmade Wooden Decor</option>
-                <option value="Customised Gifts">Customised Gifts (Photo Mandala / Personalised)</option>
-                <option value="Other Handmade Art & Crafts">Other Handmade Art &amp; Crafts</option>
+                {categories
+                  .filter((c) => c.isActive && c.slug !== 'all-products')
+                  .map((c) => (
+                    <option key={c.id} value={c.name}>
+                      {c.name}
+                      {c.subCategories?.length ? ` (${c.subCategories.join(' / ')})` : ''}
+                    </option>
+                  ))}
               </select>
             </div>
 

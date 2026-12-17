@@ -10,6 +10,7 @@ import {
   serverTimestamp,
   setDoc,
   updateDoc,
+  writeBatch,
 } from 'firebase/firestore';
 import {
   ArrowDown,
@@ -43,6 +44,7 @@ import {
   buildWhatsAppUrl,
   DEFAULT_SITE_SETTINGS,
   formatInr,
+  getCategoryCoverImage,
   LEGACY_CATEGORY_IDS,
 } from '../data/studioDefaults';
 import { db, handleFirestoreError, OperationType } from '../lib/firebase';
@@ -88,6 +90,25 @@ function slugify(input: string): string {
     .slice(0, 120);
 }
 
+function makeValidSlug(input: string, fallbackPrefix = 'artwork'): string {
+  const base = slugify(input);
+  if (base.length >= 2) return base;
+  return `${fallbackPrefix}-${Date.now().toString(36)}`;
+}
+
+function extractReadableError(err: unknown, fallback: string): string {
+  if (err instanceof Error && err.message) {
+    try {
+      const parsed = JSON.parse(err.message) as { error?: string };
+      if (parsed?.error) return parsed.error;
+    } catch {
+      return err.message;
+    }
+    return err.message;
+  }
+  return fallback;
+}
+
 export const OwnerDashboardPage: React.FC = () => {
   const {
     authReady,
@@ -102,6 +123,7 @@ export const OwnerDashboardPage: React.FC = () => {
     hasFirestoreCatalog,
     publishStarterCatalog,
     syncBrandingAndCategories,
+    refreshCatalog,
   } = useStudio();
 
   const [activeTab, setActiveTab] = useState<AdminTab>('overview');
@@ -111,7 +133,7 @@ export const OwnerDashboardPage: React.FC = () => {
   const [contactMessages, setContactMessages] = useState<ContactMessage[]>([]);
   const [customRefPreviews, setCustomRefPreviews] = useState<Record<string, string>>({});
   const [busyAction, setBusyAction] = useState<string | null>(null);
-  const [statusBanner, setStatusBanner] = useState<string | null>(null);
+  const [statusBanner, setStatusBanner] = useState<{ text: string; type: 'success' | 'error' } | null>(null);
 
   // Security Gate: Never allow customers or guests into owner dashboard
   useEffect(() => {
@@ -183,11 +205,13 @@ export const OwnerDashboardPage: React.FC = () => {
   const [prodName, setProdName] = useState('');
   const [prodDesc, setProdDesc] = useState('');
   const [prodCategoryId, setProdCategoryId] = useState('jagannath-art');
+  const [prodExtraCategoryIds, setProdExtraCategoryIds] = useState<string[]>([]);
   const [prodSubCategory, setProdSubCategory] = useState('');
   const [prodImages, setProdImages] = useState<string[]>([]);
   const [prodVariants, setProdVariants] = useState<ProductVariant[]>([
     { size: '12 Inches', price: 1800 },
   ]);
+  const [prodColors, setProdColors] = useState('Custom Colour');
   const [prodAvailability, setProdAvailability] = useState<AvailabilityStatus>('made_to_order');
   const [prodPublished, setProdPublished] = useState(true);
   const [prodFeatured, setProdFeatured] = useState(true);
@@ -201,7 +225,11 @@ export const OwnerDashboardPage: React.FC = () => {
   // Category Form State
   const [catName, setCatName] = useState('');
   const [catDesc, setCatDesc] = useState('');
+  const [catImageUrl, setCatImageUrl] = useState('');
+  const [catSubCategories, setCatSubCategories] = useState('');
+  const [catActive, setCatActive] = useState(true);
   const [editingCatId, setEditingCatId] = useState<string | null>(null);
+  const [uploadingCatCover, setUploadingCatCover] = useState(false);
 
   // Orders Filter State
   const [orderSearch, setOrderSearch] = useState('');
@@ -209,36 +237,54 @@ export const OwnerDashboardPage: React.FC = () => {
   const [orderSubTab, setOrderSubTab] = useState<'standard' | 'custom'>('standard');
   const [noteDrafts, setNoteDrafts] = useState<Record<string, string>>({});
 
+  // Reviews Add Form State
+  const [showReviewForm, setShowReviewForm] = useState(false);
+  const [revCustomerName, setRevCustomerName] = useState('');
+  const [revRating, setRevRating] = useState(5);
+  const [revComment, setRevComment] = useState('');
+  const [revProductId, setRevProductId] = useState('');
+  const [revFeatured, setRevFeatured] = useState(true);
+
   // Content & SEO Form State
   const [contentDraft, setContentDraft] = useState<SiteSettings>(settings);
   const [faqQ, setFaqQ] = useState('');
   const [faqA, setFaqA] = useState('');
+  const [faqActive, setFaqActive] = useState(true);
+  const [editingFaqId, setEditingFaqId] = useState<string | null>(null);
 
   useEffect(() => {
     setContentDraft(settings);
   }, [settings]);
 
-  const notify = (msg: string) => {
-    setStatusBanner(msg);
-    window.setTimeout(() => setStatusBanner(null), 4000);
+  const notify = (text: string, type: 'success' | 'error' = 'success') => {
+    setStatusBanner({ text, type });
+    window.setTimeout(() => {
+      setStatusBanner((curr) => (curr?.text === text ? null : curr));
+    }, type === 'error' ? 9000 : 4500);
   };
 
-  const openNewProductForm = () => {
+  const resetNewProductFields = (nextOrder?: number) => {
     setEditingProduct(null);
     setProdName('');
     setProdDesc('');
     const firstValidCat = categories.find((c) => c.slug !== 'all-products');
     setProdCategoryId(firstValidCat?.id || 'jagannath-art');
+    setProdExtraCategoryIds([]);
     setProdSubCategory(firstValidCat?.subCategories?.[0] || '');
     setProdImages([]);
     setProdVariants([{ size: '12 Inches', price: 639 }]);
+    setProdColors('Custom Colour');
     setProdAvailability('made_to_order');
     setProdPublished(true);
-    setProdFeatured(false);
+    setProdFeatured(true);
     setProdBestSeller(false);
     setProdNewArrival(true);
-    setProdOrder(allProductsForOwner.length + 1);
+    setProdOrder(nextOrder ?? allProductsForOwner.length + 1);
     setProdPrepDays(settings.preparationDays || 10);
+  };
+
+  const openNewProductForm = () => {
+    resetNewProductFields();
     setShowProductForm(true);
   };
 
@@ -247,10 +293,12 @@ export const OwnerDashboardPage: React.FC = () => {
     setProdName(p.name);
     setProdDesc(p.description);
     setProdCategoryId(p.categoryId);
+    setProdExtraCategoryIds(p.additionalCategoryIds || []);
     const matched = categories.find((c) => c.id === p.categoryId);
     setProdSubCategory(p.subCategory || matched?.subCategories?.[0] || '');
     setProdImages(p.images || []);
     setProdVariants(p.variants?.length ? p.variants : [{ size: 'Standard', price: p.basePrice }]);
+    setProdColors((p.colorOptions || []).join(', '));
     setProdAvailability(p.availability);
     setProdPublished(p.isPublished);
     setProdFeatured(p.isFeatured);
@@ -264,17 +312,38 @@ export const OwnerDashboardPage: React.FC = () => {
   const handleProductPhotoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(e.target.files || []);
     if (files.length === 0) return;
+    const remainingSlots = Math.max(0, 8 - prodImages.length);
+    const batch = files.slice(0, remainingSlots);
+    if (batch.length === 0) {
+      notify('Maximum 8 photos per product reached.', 'error');
+      e.target.value = '';
+      return;
+    }
+
     setUploadingPhoto(true);
+    let uploadedCount = 0;
+    let lastErr = '';
     try {
-      const urls: string[] = [];
-      for (const file of files.slice(0, 8 - prodImages.length)) {
-        const res = await uploadStudioImage(file, 'product');
-        urls.push(res.url);
+      for (const file of batch) {
+        try {
+          const res = await uploadStudioImage(file, 'product');
+          setProdImages((prev) => [...prev, res.url].slice(0, 8));
+          uploadedCount += 1;
+        } catch (err) {
+          lastErr = extractReadableError(err, 'Photo upload failed.');
+        }
       }
-      setProdImages((prev) => [...prev, ...urls].slice(0, 8));
-      notify('Photo optimized and uploaded.');
-    } catch (err) {
-      notify(err instanceof Error ? err.message : 'Photo upload failed.');
+      if (uploadedCount > 0 && !lastErr) {
+        notify(
+          uploadedCount === 1
+            ? 'Photo uploaded! Click Save Product to publish.'
+            : `${uploadedCount} photos uploaded! Click Save Product to publish.`,
+        );
+      } else if (uploadedCount > 0 && lastErr) {
+        notify(`${uploadedCount} photo(s) uploaded, 1 skipped: ${lastErr}`, 'error');
+      } else if (lastErr) {
+        notify(lastErr, 'error');
+      }
     } finally {
       setUploadingPhoto(false);
       e.target.value = '';
@@ -290,17 +359,22 @@ export const OwnerDashboardPage: React.FC = () => {
       setProdImages((prev) => prev.map((img, i) => (i === index ? res.url : img)));
       notify('Photo replaced.');
     } catch (err) {
-      notify(err instanceof Error ? err.message : 'Photo replacement failed.');
+      notify(extractReadableError(err, 'Photo replacement failed.'), 'error');
     } finally {
       setUploadingPhoto(false);
       e.target.value = '';
     }
   };
 
-  const handleSaveProduct = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!prodName.trim() || prodDesc.trim().length < 5 || prodImages.length === 0) {
-      notify('Please enter product name, description, and upload at least 1 photo.');
+  const saveProductInternal = async (addAnotherAfter = false) => {
+    const cleanName = prodName.trim().slice(0, 140);
+    const cleanDesc = prodDesc.trim().slice(0, 4000);
+    if (cleanName.length < 2) {
+      notify('Product name must be at least 2 characters.', 'error');
+      return;
+    }
+    if (cleanDesc.length < 5) {
+      notify('Description must be at least 5 characters.', 'error');
       return;
     }
 
@@ -318,81 +392,95 @@ export const OwnerDashboardPage: React.FC = () => {
       });
 
     if (validVariants.length === 0) {
-      notify('Add at least one size and price.');
+      notify('Add at least one size and price.', 'error');
       return;
     }
 
     const matchedCat = categories.find((c) => c.id === prodCategoryId);
     const id = editingProduct?.id || `prod_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
-    const slug = slugify(prodName) || id;
+    const slug = makeValidSlug(cleanName, 'artwork');
     const minPrice = Math.min(
       ...validVariants.map((v) =>
         v.discountedPrice && v.discountedPrice > 0 ? v.discountedPrice : v.price,
       ),
     );
+    const cleanSub = prodSubCategory.trim().slice(0, 100);
+    const parsedColors = prodColors
+      .split(',')
+      .map((c) => c.trim().slice(0, 60))
+      .filter(Boolean)
+      .slice(0, 20);
 
     setBusyAction('save-product');
     try {
+      const cleanExtras = prodExtraCategoryIds
+        .filter((cid) => cid && cid !== prodCategoryId)
+        .slice(0, 15);
+      const payload = {
+        name: cleanName,
+        slug,
+        description: cleanDesc,
+        categoryId: prodCategoryId,
+        categoryName: (matchedCat?.name || 'Handmade Art').slice(0, 80),
+        additionalCategoryIds: cleanExtras,
+        subCategory: cleanSub,
+        images: prodImages.slice(0, 8),
+        variants: validVariants.slice(0, 10),
+        colorOptions: parsedColors,
+        basePrice: minPrice,
+        availability: prodAvailability,
+        isPublished: prodPublished,
+        isFeatured: prodFeatured,
+        isBestSeller: prodBestSeller,
+        isNewArrival: prodNewArrival,
+        displayOrder: Math.max(1, Number(prodOrder) || 1),
+        preparationDays: Math.min(180, Math.max(1, Number(prodPrepDays) || 10)),
+        updatedAt: serverTimestamp(),
+      };
+
       if (editingProduct) {
-        await updateDoc(doc(db, 'products', id), {
-          name: prodName.trim().slice(0, 140),
-          slug,
-          description: prodDesc.trim().slice(0, 4000),
-          categoryId: prodCategoryId,
-          categoryName: matchedCat?.name || 'Handmade Art',
-          subCategory: prodSubCategory.trim(),
-          images: prodImages,
-          variants: validVariants,
-          basePrice: minPrice,
-          availability: prodAvailability,
-          isPublished: prodPublished,
-          isFeatured: prodFeatured,
-          isBestSeller: prodBestSeller,
-          isNewArrival: prodNewArrival,
-          displayOrder: Number(prodOrder) || 1,
-          preparationDays: Number(prodPrepDays) || 10,
-          updatedAt: serverTimestamp(),
-        });
-        notify('Product updated on the live store.');
+        await updateDoc(doc(db, 'products', id), payload);
+        notify(`Updated "${cleanName}" on the live store.`);
       } else {
         await setDoc(doc(db, 'products', id), {
           id,
-          name: prodName.trim().slice(0, 140),
-          slug,
-          description: prodDesc.trim().slice(0, 4000),
-          categoryId: prodCategoryId,
-          categoryName: matchedCat?.name || 'Handmade Art',
-          subCategory: prodSubCategory.trim(),
-          images: prodImages,
-          variants: validVariants,
-          basePrice: minPrice,
-          availability: prodAvailability,
-          isPublished: prodPublished,
-          isFeatured: prodFeatured,
-          isBestSeller: prodBestSeller,
-          isNewArrival: prodNewArrival,
-          displayOrder: Number(prodOrder) || 1,
-          preparationDays: Number(prodPrepDays) || 10,
+          ...payload,
           createdAt: serverTimestamp(),
-          updatedAt: serverTimestamp(),
         });
-        notify('New product published to store.');
+        notify(
+          prodImages.length === 0
+            ? `Saved "${cleanName}" to live store! Tap Edit anytime to add photos.`
+            : `Published "${cleanName}" to the live public store!`,
+        );
       }
-      setShowProductForm(false);
+      await refreshCatalog();
+      if (addAnotherAfter && !editingProduct) {
+        resetNewProductFields(allProductsForOwner.length + 2);
+      } else {
+        setShowProductForm(false);
+      }
     } catch (err) {
-      handleFirestoreError(err, OperationType.WRITE, `products/${id}`);
+      console.error('Save product error:', err);
+      notify(`Could not save product: ${extractReadableError(err, 'Permission or network error.')}`, 'error');
     } finally {
       setBusyAction(null);
     }
+  };
+
+  const handleSaveProduct = async (e: React.FormEvent) => {
+    e.preventDefault();
+    await saveProductInternal(false);
   };
 
   const handleDeleteProduct = async (product: Product) => {
     setBusyAction(product.id);
     try {
       await deleteDoc(doc(db, 'products', product.id));
+      await refreshCatalog();
       notify(`Deleted "${product.name}".`);
     } catch (err) {
-      handleFirestoreError(err, OperationType.DELETE, `products/${product.id}`);
+      console.error('Delete product error:', err);
+      notify(`Could not delete product: ${extractReadableError(err, 'Delete failed.')}`, 'error');
     } finally {
       setBusyAction(null);
     }
@@ -400,7 +488,7 @@ export const OwnerDashboardPage: React.FC = () => {
 
   const handleToggleProductField = async (
     product: Product,
-    field: 'isPublished' | 'isFeatured' | 'availability',
+    field: 'isPublished' | 'isFeatured' | 'isBestSeller' | 'isNewArrival' | 'availability',
     value: boolean | AvailabilityStatus,
   ) => {
     try {
@@ -408,9 +496,11 @@ export const OwnerDashboardPage: React.FC = () => {
         [field]: value,
         updatedAt: serverTimestamp(),
       });
+      await refreshCatalog();
       notify('Product status updated.');
     } catch (err) {
-      handleFirestoreError(err, OperationType.UPDATE, `products/${product.id}`);
+      console.error('Toggle product field error:', err);
+      notify(`Update failed: ${extractReadableError(err, 'Permission error.')}`, 'error');
     }
   };
 
@@ -422,34 +512,101 @@ export const OwnerDashboardPage: React.FC = () => {
         updatedAt: serverTimestamp(),
       });
     } catch (err) {
-      handleFirestoreError(err, OperationType.UPDATE, `products/${product.id}`);
+      console.error('Move product order error:', err);
+      notify(`Reorder failed: ${extractReadableError(err, 'Permission error.')}`, 'error');
+    }
+  };
+
+  const handleCategoryCoverUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setUploadingCatCover(true);
+    try {
+      const res = await uploadStudioImage(file, 'branding');
+      setCatImageUrl(res.url);
+      notify('Category cover photo uploaded! Tap Update / Save Category to apply.');
+    } catch (err) {
+      notify(extractReadableError(err, 'Category cover upload failed.'), 'error');
+    } finally {
+      setUploadingCatCover(false);
+      e.target.value = '';
     }
   };
 
   const handleSaveCategory = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!catName.trim()) return;
-    const id = editingCatId || slugify(catName) || `cat_${Date.now()}`;
-    const slug = slugify(catName) || id;
+    const cleanCatName = catName.trim().slice(0, 80);
+    if (!cleanCatName) return;
+    const id = editingCatId || makeValidSlug(cleanCatName, 'cat');
+    const slug = makeValidSlug(cleanCatName, 'cat');
     const existingCat = categories.find((c) => c.id === id);
+    const parsedSubs = catSubCategories
+      .split(',')
+      .map((s) => s.trim().slice(0, 100))
+      .filter(Boolean)
+      .slice(0, 20);
+    const cleanImageUrl = catImageUrl.trim().slice(0, 500);
 
     try {
-      await setDoc(doc(db, 'categories', id), {
+      const batch = writeBatch(db);
+      batch.set(doc(db, 'categories', id), {
         id,
-        name: catName.trim().slice(0, 80),
+        name: cleanCatName,
         slug,
         description: catDesc.trim().slice(0, 500),
-        ...(existingCat?.subCategories ? { subCategories: existingCat.subCategories } : {}),
+        ...(cleanImageUrl ? { imageUrl: cleanImageUrl } : {}),
+        ...(parsedSubs.length > 0 ? { subCategories: parsedSubs } : {}),
         displayOrder: existingCat?.displayOrder || categories.length + 1,
-        isActive: existingCat ? existingCat.isActive : true,
+        isActive: catActive,
         updatedAt: serverTimestamp(),
       });
+
+      if (editingCatId && existingCat && existingCat.name !== cleanCatName) {
+        for (const p of allProductsForOwner) {
+          if (p.categoryId === id) {
+            batch.update(doc(db, 'products', p.id), {
+              categoryName: cleanCatName,
+              updatedAt: serverTimestamp(),
+            });
+          }
+        }
+      }
+
+      await batch.commit();
       setCatName('');
       setCatDesc('');
+      setCatImageUrl('');
+      setCatSubCategories('');
+      setCatActive(true);
       setEditingCatId(null);
-      notify('Category saved.');
+      await refreshCatalog();
+      notify('Category updated on live store.');
     } catch (err) {
-      handleFirestoreError(err, OperationType.WRITE, `categories/${id}`);
+      console.error('Save category error:', err);
+      notify(`Could not save category: ${extractReadableError(err, 'Permission error.')}`, 'error');
+    }
+  };
+
+  const handleToggleCategoryActive = async (cat: Category) => {
+    try {
+      await updateDoc(doc(db, 'categories', cat.id), {
+        isActive: !cat.isActive,
+        updatedAt: serverTimestamp(),
+      });
+      await refreshCatalog();
+      notify(`Category "${cat.name}" is now ${!cat.isActive ? 'visible' : 'hidden'} on storefront.`);
+    } catch (err) {
+      notify(`Category update failed: ${extractReadableError(err, 'Permission error.')}`, 'error');
+    }
+  };
+
+  const handleDeleteCategory = async (cat: Category) => {
+    try {
+      await deleteDoc(doc(db, 'categories', cat.id));
+      await refreshCatalog();
+      notify(`Deleted category "${cat.name}".`);
+    } catch (err) {
+      notify(`Could not delete category: ${extractReadableError(err, 'Permission error.')}`, 'error');
     }
   };
 
@@ -465,7 +622,7 @@ export const OwnerDashboardPage: React.FC = () => {
       });
       notify(`Status updated to ${status}.`);
     } catch (err) {
-      handleFirestoreError(err, OperationType.UPDATE, `${colName}/${id}`);
+      notify(`Could not update status: ${extractReadableError(err, 'Permission error.')}`, 'error');
     }
   };
 
@@ -478,7 +635,7 @@ export const OwnerDashboardPage: React.FC = () => {
       });
       notify('Internal note saved.');
     } catch (err) {
-      handleFirestoreError(err, OperationType.UPDATE, `${colName}/${id}`);
+      notify(`Could not save note: ${extractReadableError(err, 'Permission error.')}`, 'error');
     }
   };
 
@@ -493,9 +650,10 @@ export const OwnerDashboardPage: React.FC = () => {
         isFeatured,
         updatedAt: serverTimestamp(),
       });
+      await refreshCatalog();
       notify(`Review marked ${status}.`);
     } catch (err) {
-      handleFirestoreError(err, OperationType.UPDATE, `reviews/${rev.id}`);
+      notify(`Could not update review: ${extractReadableError(err, 'Permission error.')}`, 'error');
     }
   };
 
@@ -508,9 +666,11 @@ export const OwnerDashboardPage: React.FC = () => {
         preparationDays: Number(contentDraft.preparationDays) || 10,
         updatedAt: serverTimestamp(),
       });
-      notify('Website content & SEO saved.');
+      await refreshCatalog();
+      notify('Website content, branding & SEO published live!');
     } catch (err) {
-      handleFirestoreError(err, OperationType.WRITE, 'siteSettings/studio');
+      console.error('Save settings error:', err);
+      notify(`Could not save website settings: ${extractReadableError(err, 'Save failed.')}`, 'error');
     } finally {
       setBusyAction(null);
     }
@@ -524,33 +684,111 @@ export const OwnerDashboardPage: React.FC = () => {
     if (!file) return;
     try {
       const res = await uploadStudioImage(file, 'branding');
-      setContentDraft((prev) => ({ ...prev, [field]: res.url }));
-      notify('Image uploaded! Click Save All Website Changes to publish.');
+      const nextDraft = { ...contentDraft, [field]: res.url };
+      setContentDraft(nextDraft);
+      await setDoc(doc(db, 'siteSettings', 'studio'), {
+        ...nextDraft,
+        preparationDays: Number(nextDraft.preparationDays) || 10,
+        updatedAt: serverTimestamp(),
+      });
+      await refreshCatalog();
+      notify('Image uploaded and published live to website!');
     } catch (err) {
-      notify(err instanceof Error ? err.message : 'Upload failed.');
+      notify(extractReadableError(err, 'Upload failed.'), 'error');
     } finally {
       e.target.value = '';
     }
   };
 
-  const handleAddFaq = async (e: React.FormEvent) => {
+  const handleCreateOwnerReview = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!faqQ.trim() || !faqA.trim()) return;
-    const id = `faq_${Date.now()}`;
+    if (!firebaseUser) return;
+    const cleanName = revCustomerName.trim().slice(0, 100);
+    const cleanComment = revComment.trim().slice(0, 1500);
+    if (cleanName.length < 1) {
+      notify('Customer name is required.', 'error');
+      return;
+    }
+    if (cleanComment.length < 5) {
+      notify('Review comment must be at least 5 characters.', 'error');
+      return;
+    }
+    const id = `rev_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+    const matchedProd = allProductsForOwner.find((p) => p.id === revProductId);
+
+    setBusyAction('save-review');
     try {
-      await setDoc(doc(db, 'faqs', id), {
+      await setDoc(doc(db, 'reviews', id), {
         id,
-        question: faqQ.trim().slice(0, 300),
-        answer: faqA.trim().slice(0, 2000),
-        displayOrder: faqs.length + 1,
-        isActive: true,
+        userId: firebaseUser.uid,
+        customerName: cleanName,
+        rating: Math.min(5, Math.max(1, Number(revRating) || 5)),
+        comment: cleanComment,
+        ...(matchedProd
+          ? {
+              productId: matchedProd.id,
+              productName: matchedProd.name.slice(0, 140),
+            }
+          : {}),
+        status: 'approved',
+        isFeatured: revFeatured,
+        createdAt: serverTimestamp(),
         updatedAt: serverTimestamp(),
       });
+      setRevCustomerName('');
+      setRevRating(5);
+      setRevComment('');
+      setRevProductId('');
+      setRevFeatured(true);
+      setShowReviewForm(false);
+      await refreshCatalog();
+      notify('Customer review published to public website!');
+    } catch (err) {
+      notify(`Could not add review: ${extractReadableError(err, 'Permission error.')}`, 'error');
+    } finally {
+      setBusyAction(null);
+    }
+  };
+
+  const handleSaveFaq = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const cleanQ = faqQ.trim().slice(0, 300);
+    const cleanA = faqA.trim().slice(0, 2000);
+    if (cleanQ.length < 3 || cleanA.length < 3) {
+      notify('FAQ question and answer must be at least 3 characters.', 'error');
+      return;
+    }
+
+    try {
+      if (editingFaqId) {
+        const existingFaq = faqs.find((f) => f.id === editingFaqId);
+        await updateDoc(doc(db, 'faqs', editingFaqId), {
+          question: cleanQ,
+          answer: cleanA,
+          displayOrder: existingFaq?.displayOrder ?? faqs.length + 1,
+          isActive: faqActive,
+          updatedAt: serverTimestamp(),
+        });
+        notify('FAQ updated on live website.');
+      } else {
+        const id = `faq_${Date.now()}`;
+        await setDoc(doc(db, 'faqs', id), {
+          id,
+          question: cleanQ,
+          answer: cleanA,
+          displayOrder: faqs.length + 1,
+          isActive: faqActive,
+          updatedAt: serverTimestamp(),
+        });
+        notify('FAQ added to public website.');
+      }
       setFaqQ('');
       setFaqA('');
-      notify('FAQ added.');
+      setFaqActive(true);
+      setEditingFaqId(null);
+      await refreshCatalog();
     } catch (err) {
-      handleFirestoreError(err, OperationType.CREATE, `faqs/${id}`);
+      notify(`Could not save FAQ: ${extractReadableError(err, 'Permission error.')}`, 'error');
     }
   };
 
@@ -725,9 +963,14 @@ export const OwnerDashboardPage: React.FC = () => {
       {/* Main Content Area */}
       <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-6xl space-y-6">
         {statusBanner && (
-          <div className="p-3.5 rounded-xl bg-[#214B38] text-[#F7F2E8] text-sm font-medium flex items-center justify-between">
-            <span>{statusBanner}</span>
-            <button type="button" onClick={() => setStatusBanner(null)}>
+          <div
+            role="status"
+            className={`p-3.5 rounded-xl text-[#F7F2E8] text-sm font-medium flex items-center justify-between gap-3 ${
+              statusBanner.type === 'error' ? 'bg-[#743638]' : 'bg-[#214B38]'
+            }`}
+          >
+            <span>{statusBanner.text}</span>
+            <button type="button" onClick={() => setStatusBanner(null)} aria-label="Dismiss notice">
               <X className="h-4 w-4" />
             </button>
           </div>
@@ -736,6 +979,13 @@ export const OwnerDashboardPage: React.FC = () => {
         {(!hasFirestoreCatalog ||
           allProductsForOwner.length === 0 ||
           categories.some((c) => LEGACY_CATEGORY_IDS.includes(c.id)) ||
+          categories.some((c) => !c.imageUrl) ||
+          !categories.some((c) => c.id === 'mirror-art') ||
+          !categories.some((c) => c.id === 'crochet-key-rings') ||
+          !categories.some((c) => c.id === 'thakur-sinhasan') ||
+          !categories.some((c) => c.id === 'wooden-puja-stool') ||
+          !categories.some((c) => c.id === 'manabasa-khatuli') ||
+          settings.location.toLowerCase().includes('cuttack') ||
           settings.logoUrl !== DEFAULT_SITE_SETTINGS.logoUrl) && (
           <div className="bg-white border-2 border-[#B99A54] rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div className="space-y-1">
@@ -743,12 +993,12 @@ export const OwnerDashboardPage: React.FC = () => {
                 <Sparkles className="h-5 w-5 text-[#B99A54]" />
                 {allProductsForOwner.length === 0
                   ? 'Initialise Your Live Database Catalog'
-                  : 'Sync Updated Logo & 10 Categories'}
+                  : 'Sync Logo, Categories & Added Photos'}
               </h2>
               <p className="text-sm text-[#4A5D52]">
                 {allProductsForOwner.length === 0
-                  ? 'Publish all 14 analysed creations with poster sizes & prices, your new circular studio logo, and the exact 10 categories to Firestore in one tap.'
-                  : 'Update your live store with the new circular Twinkle Art Studio logo and exact 10 categories (keeping your existing products intact).'}
+                  ? 'Publish all analysed creations with poster sizes & prices, your circular studio logo, and royal category covers to Firestore in one tap.'
+                  : 'Save the latest Kataka branding, royal category covers, and newly added product poster photos into your live Firestore database.'}
               </p>
             </div>
             <div className="flex flex-wrap gap-2 shrink-0">
@@ -760,7 +1010,12 @@ export const OwnerDashboardPage: React.FC = () => {
                     setBusyAction('seed');
                     try {
                       await publishStarterCatalog();
-                      notify('New logo, 10 categories, and all 14 artworks published!');
+                      notify('Studio logo, categories, and all artworks published!');
+                    } catch (err) {
+                      notify(
+                        `Catalog publish failed: ${extractReadableError(err, 'Permission or network error.')}`,
+                        'error',
+                      );
                     } finally {
                       setBusyAction(null);
                     }
@@ -777,14 +1032,19 @@ export const OwnerDashboardPage: React.FC = () => {
                     setBusyAction('sync-cats');
                     try {
                       await syncBrandingAndCategories();
-                      notify('Updated circular logo and 10 categories synced to live store!');
+                      notify('Updated logo, categories, and poster photos synced to live store!');
+                    } catch (err) {
+                      notify(
+                        `Sync failed: ${extractReadableError(err, 'Permission or network error.')}`,
+                        'error',
+                      );
                     } finally {
                       setBusyAction(null);
                     }
                   }}
                   className="px-5 py-2.5 bg-[#214B38] text-[#F7F2E8] rounded-xl text-sm font-semibold whitespace-nowrap hover:bg-[#193A2B]"
                 >
-                  {busyAction === 'sync-cats' ? 'Syncing...' : 'Sync Logo & 10 Categories'}
+                  {busyAction === 'sync-cats' ? 'Syncing...' : 'Sync Everything Live'}
                 </button>
               )}
             </div>
@@ -935,13 +1195,14 @@ export const OwnerDashboardPage: React.FC = () => {
                   </div>
                   <div>
                     <label className="block text-xs font-semibold text-[#214B38] mb-1">
-                      Category *
+                      Primary Category *
                     </label>
                     <select
                       value={prodCategoryId}
                       onChange={(e) => {
                         const nextCatId = e.target.value;
                         setProdCategoryId(nextCatId);
+                        setProdExtraCategoryIds((prev) => prev.filter((id) => id !== nextCatId));
                         const nextCat = categories.find((c) => c.id === nextCatId);
                         setProdSubCategory(nextCat?.subCategories?.[0] || '');
                       }}
@@ -955,6 +1216,42 @@ export const OwnerDashboardPage: React.FC = () => {
                           </option>
                         ))}
                     </select>
+                  </div>
+                  <div className="sm:col-span-2">
+                    <label className="block text-xs font-semibold text-[#214B38] mb-1.5">
+                      Also Show in Additional Categories (optional — select multiple)
+                    </label>
+                    <div className="flex flex-wrap gap-2">
+                      {categories
+                        .filter((c) => c.slug !== 'all-products' && c.id !== prodCategoryId)
+                        .map((c) => {
+                          const checked = prodExtraCategoryIds.includes(c.id);
+                          return (
+                            <label
+                              key={c.id}
+                              className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border text-xs cursor-pointer transition-colors ${
+                                checked
+                                  ? 'bg-[#214B38] text-[#F7F2E8] border-[#214B38] font-medium'
+                                  : 'bg-[#F7F2E8]/60 text-[#214B38] border-[#B99A54]/45 hover:border-[#214B38]'
+                              }`}
+                            >
+                              <input
+                                type="checkbox"
+                                checked={checked}
+                                onChange={(e) =>
+                                  setProdExtraCategoryIds((prev) =>
+                                    e.target.checked
+                                      ? [...prev, c.id]
+                                      : prev.filter((id) => id !== c.id),
+                                  )
+                                }
+                                className="sr-only"
+                              />
+                              <span>{c.name}</span>
+                            </label>
+                          );
+                        })}
+                    </div>
                   </div>
                   {(categories.find((c) => c.id === prodCategoryId)?.subCategories?.length || 0) >
                     0 && (
@@ -996,7 +1293,7 @@ export const OwnerDashboardPage: React.FC = () => {
                 {/* Multiple Photos Upload / Replace / Delete */}
                 <div className="space-y-2">
                   <label className="block text-xs font-semibold text-[#214B38]">
-                    Product Photos * (Upload directly from Phone or Computer)
+                    Product Photos (Upload 1–8 photos directly from Phone or Computer)
                   </label>
                   <div className="flex flex-wrap gap-3 items-center">
                     {prodImages.map((imgUrl, idx) => (
@@ -1009,6 +1306,24 @@ export const OwnerDashboardPage: React.FC = () => {
                           alt={`Product ${idx + 1}`}
                           className="w-full h-full object-cover"
                         />
+                        {idx === 0 ? (
+                          <span className="absolute top-1 left-1 px-1.5 py-0.5 rounded bg-[#214B38]/90 text-[#F7F2E8] text-[9px] font-semibold">
+                            Main
+                          </span>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setProdImages((prev) => [
+                                prev[idx],
+                                ...prev.filter((_, i) => i !== idx),
+                              ])
+                            }
+                            className="absolute top-1 left-1 px-1.5 py-0.5 rounded bg-black/70 text-[#F7F2E8] text-[9px] hover:bg-[#214B38]"
+                          >
+                            Set Main
+                          </button>
+                        )}
                         <div className="absolute inset-x-0 bottom-0 bg-black/65 text-white text-[10px] flex justify-around py-1">
                           <label className="cursor-pointer hover:text-[#B99A54]">
                             Replace
@@ -1134,6 +1449,20 @@ export const OwnerDashboardPage: React.FC = () => {
                   </div>
                 </div>
 
+                {/* Colour Options */}
+                <div>
+                  <label className="block text-xs font-semibold text-[#214B38] mb-1">
+                    Colour Options (comma-separated, optional — customers can choose before ordering)
+                  </label>
+                  <input
+                    type="text"
+                    value={prodColors}
+                    onChange={(e) => setProdColors(e.target.value)}
+                    placeholder="e.g. Red, Yellow, Pastel Pink, Sky Blue, Mint Green, Custom Colour"
+                    className="w-full px-3 py-2 text-sm bg-[#F7F2E8]/60 border border-[#B99A54]/50 rounded-lg"
+                  />
+                </div>
+
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                   <div>
                     <label className="block text-xs font-semibold text-[#214B38] mb-1">
@@ -1211,7 +1540,7 @@ export const OwnerDashboardPage: React.FC = () => {
                   </label>
                 </div>
 
-                <div className="flex gap-3">
+                <div className="flex flex-wrap gap-3">
                   <button
                     type="submit"
                     disabled={busyAction === 'save-product' || uploadingPhoto}
@@ -1219,6 +1548,16 @@ export const OwnerDashboardPage: React.FC = () => {
                   >
                     {busyAction === 'save-product' ? 'Saving...' : 'Save Product'}
                   </button>
+                  {!editingProduct && (
+                    <button
+                      type="button"
+                      disabled={busyAction === 'save-product' || uploadingPhoto}
+                      onClick={() => void saveProductInternal(true)}
+                      className="px-5 py-2.5 bg-[#743638] text-[#F7F2E8] rounded-lg text-sm font-semibold hover:bg-[#5E2A2C] disabled:opacity-60"
+                    >
+                      Save &amp; Add Another
+                    </button>
+                  )}
                   <button
                     type="button"
                     onClick={() => setShowProductForm(false)}
@@ -1263,6 +1602,12 @@ export const OwnerDashboardPage: React.FC = () => {
                       <p className="font-display text-lg font-bold text-[#214B38]">{p.name}</p>
                       <p className="text-xs text-[#4A5D52] tabular-nums">
                         {p.categoryName}
+                        {p.additionalCategoryIds && p.additionalCategoryIds.length > 0
+                          ? ` + ${p.additionalCategoryIds
+                              .map((cid) => categories.find((c) => c.id === cid)?.name)
+                              .filter(Boolean)
+                              .join(', ')}`
+                          : ''}
                         {p.subCategory ? ` (${p.subCategory})` : ''} · From {formatInr(p.basePrice)} · Order #{p.displayOrder}
                       </p>
                       <p className="text-xs text-[#743638] mt-0.5">
@@ -1272,6 +1617,9 @@ export const OwnerDashboardPage: React.FC = () => {
                           : p.availability === 'made_to_order'
                             ? 'Made to Order'
                             : 'In Stock'}
+                        {p.colorOptions && p.colorOptions.length > 0
+                          ? ` · Colours: ${p.colorOptions.slice(0, 3).join(', ')}${p.colorOptions.length > 3 ? '...' : ''}`
+                          : ''}
                         {p.images.length === 0 ? ' · Tap Edit to add real photo' : ''}
                       </p>
                     </div>
@@ -1293,6 +1641,45 @@ export const OwnerDashboardPage: React.FC = () => {
                       className="p-1.5 border border-[#B99A54]/45 rounded hover:bg-[#F7F2E8]"
                     >
                       <ArrowDown className="h-3.5 w-3.5" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        void handleToggleProductField(p, 'isFeatured', !p.isFeatured)
+                      }
+                      className={`px-2 py-1.5 text-[11px] rounded border ${
+                        p.isFeatured
+                          ? 'bg-[#B99A54] text-[#1A3B2C] border-[#B99A54] font-semibold'
+                          : 'border-[#B99A54]/45 text-[#4A5D52] hover:bg-[#F7F2E8]'
+                      }`}
+                    >
+                      Featured
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        void handleToggleProductField(p, 'isBestSeller', !p.isBestSeller)
+                      }
+                      className={`px-2 py-1.5 text-[11px] rounded border ${
+                        p.isBestSeller
+                          ? 'bg-[#743638] text-[#F7F2E8] border-[#743638] font-semibold'
+                          : 'border-[#B99A54]/45 text-[#4A5D52] hover:bg-[#F7F2E8]'
+                      }`}
+                    >
+                      Best Seller
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        void handleToggleProductField(p, 'isNewArrival', !p.isNewArrival)
+                      }
+                      className={`px-2 py-1.5 text-[11px] rounded border ${
+                        p.isNewArrival
+                          ? 'bg-[#214B38] text-[#F7F2E8] border-[#214B38] font-semibold'
+                          : 'border-[#B99A54]/45 text-[#4A5D52] hover:bg-[#F7F2E8]'
+                      }`}
+                    >
+                      New
                     </button>
                     <button
                       type="button"
@@ -1368,6 +1755,55 @@ export const OwnerDashboardPage: React.FC = () => {
                 placeholder="Short category description (optional)"
                 className="w-full px-3 py-2 text-sm bg-[#F7F2E8]/60 border border-[#B99A54]/50 rounded-lg"
               />
+              <input
+                type="text"
+                value={catSubCategories}
+                onChange={(e) => setCatSubCategories(e.target.value)}
+                placeholder="Sub-categories separated by comma (e.g. Jagannath Art, Navdurga Art)"
+                className="w-full px-3 py-2 text-sm bg-[#F7F2E8]/60 border border-[#B99A54]/50 rounded-lg"
+              />
+              <div className="p-3 bg-[#F7F2E8]/60 border border-[#B99A54]/45 rounded-lg flex flex-wrap items-center gap-3">
+                {catImageUrl ? (
+                  <img
+                    src={catImageUrl}
+                    alt="Category cover preview"
+                    className="w-14 h-14 rounded-lg object-cover border border-[#B99A54] shrink-0"
+                  />
+                ) : (
+                  <div className="w-14 h-14 rounded-lg bg-white border border-dashed border-[#B99A54] flex items-center justify-center text-[10px] text-center text-[#743638] px-1 shrink-0">
+                    Royal Cover
+                  </div>
+                )}
+                <div className="flex flex-wrap items-center gap-2">
+                  <label className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-white border border-[#B99A54] rounded text-xs font-medium text-[#214B38] cursor-pointer">
+                    <ImagePlus className="h-3.5 w-3.5" />
+                    {uploadingCatCover ? 'Uploading...' : 'Upload Category Cover'}
+                    <input
+                      type="file"
+                      accept="image/*"
+                      onChange={(e) => void handleCategoryCoverUpload(e)}
+                      className="hidden"
+                    />
+                  </label>
+                  {catImageUrl && (
+                    <button
+                      type="button"
+                      onClick={() => setCatImageUrl('')}
+                      className="px-2.5 py-1.5 text-xs text-[#743638] border border-[#743638]/40 rounded"
+                    >
+                      Clear
+                    </button>
+                  )}
+                </div>
+              </div>
+              <label className="inline-flex items-center gap-2 text-xs font-medium text-[#214B38] cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={catActive}
+                  onChange={(e) => setCatActive(e.target.checked)}
+                />
+                Visible on public website
+              </label>
               <div className="flex gap-2">
                 <button
                   type="submit"
@@ -1382,6 +1818,9 @@ export const OwnerDashboardPage: React.FC = () => {
                       setEditingCatId(null);
                       setCatName('');
                       setCatDesc('');
+                      setCatImageUrl('');
+                      setCatSubCategories('');
+                      setCatActive(true);
                     }}
                     className="px-4 py-2 border border-[#B99A54] text-xs rounded-lg"
                   >
@@ -1397,36 +1836,70 @@ export const OwnerDashboardPage: React.FC = () => {
                   key={cat.id}
                   className="bg-white border border-[#B99A54]/40 rounded-xl p-4 flex items-center justify-between gap-3"
                 >
-                  <div>
-                    <p className="font-semibold text-[#214B38]">{cat.name}</p>
-                    <p className="text-xs text-[#4A5D52] tabular-nums">
-                      Order #{cat.displayOrder} · {cat.isActive ? 'Active' : 'Hidden'}
-                    </p>
-                    {cat.subCategories && cat.subCategories.length > 0 && (
-                      <p className="text-[11px] text-[#743638] mt-0.5">
-                        Sub-categories: {cat.subCategories.join(', ')}
+                  <div className="flex items-center gap-3 min-w-0">
+                    <img
+                      src={getCategoryCoverImage(cat, allProductsForOwner)}
+                      alt={cat.name}
+                      referrerPolicy="no-referrer"
+                      className="w-12 h-12 rounded-lg object-cover border border-[#B99A54]/60 shrink-0"
+                    />
+                    <div className="min-w-0">
+                      <p className="font-semibold text-[#214B38] truncate">{cat.name}</p>
+                      <p className="text-xs text-[#4A5D52] tabular-nums">
+                        Order #{cat.displayOrder} · {cat.isActive ? 'Visible' : 'Hidden'}
                       </p>
-                    )}
+                      {cat.subCategories && cat.subCategories.length > 0 && (
+                        <p className="text-[11px] text-[#743638] mt-0.5 truncate">
+                          Sub-categories: {cat.subCategories.join(', ')}
+                        </p>
+                      )}
+                    </div>
                   </div>
-                  <div className="flex items-center gap-1.5">
+                  <div className="flex items-center gap-1.5 shrink-0">
                     <button
                       type="button"
                       onClick={() =>
                         void updateDoc(doc(db, 'categories', cat.id), {
                           displayOrder: Math.max(1, cat.displayOrder - 1),
                           updatedAt: serverTimestamp(),
-                        })
+                        }).then(() => refreshCatalog())
                       }
-                      className="p-1.5 border border-[#B99A54]/40 rounded"
+                      aria-label="Move category up"
+                      className="p-1.5 border border-[#B99A54]/40 rounded hover:bg-[#F7F2E8]"
                     >
                       <ArrowUp className="h-3.5 w-3.5" />
                     </button>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        void updateDoc(doc(db, 'categories', cat.id), {
+                          displayOrder: cat.displayOrder + 1,
+                          updatedAt: serverTimestamp(),
+                        }).then(() => refreshCatalog())
+                      }
+                      aria-label="Move category down"
+                      className="p-1.5 border border-[#B99A54]/40 rounded hover:bg-[#F7F2E8]"
+                    >
+                      <ArrowDown className="h-3.5 w-3.5" />
+                    </button>
+                    {cat.slug !== 'all-products' && (
+                      <button
+                        type="button"
+                        onClick={() => void handleToggleCategoryActive(cat)}
+                        className="px-2 py-1 text-[11px] border border-[#B99A54]/40 rounded"
+                      >
+                        {cat.isActive ? 'Hide' : 'Show'}
+                      </button>
+                    )}
                     <button
                       type="button"
                       onClick={() => {
                         setEditingCatId(cat.id);
                         setCatName(cat.name);
                         setCatDesc(cat.description || '');
+                        setCatImageUrl(getCategoryCoverImage(cat, allProductsForOwner));
+                        setCatSubCategories((cat.subCategories || []).join(', '));
+                        setCatActive(cat.isActive);
                       }}
                       className="px-2.5 py-1 text-xs bg-[#F7F2E8] border border-[#B99A54]/50 rounded font-medium"
                     >
@@ -1435,7 +1908,7 @@ export const OwnerDashboardPage: React.FC = () => {
                     {cat.slug !== 'all-products' && (
                       <button
                         type="button"
-                        onClick={() => void deleteDoc(doc(db, 'categories', cat.id))}
+                        onClick={() => void handleDeleteCategory(cat)}
                         className="p-1.5 text-[#743638]"
                         aria-label={`Delete ${cat.name}`}
                       >
@@ -1560,7 +2033,8 @@ export const OwnerDashboardPage: React.FC = () => {
                         {ord.items.map((it, idx) => (
                           <div key={idx} className="flex justify-between">
                             <span>
-                              {it.productName} ({it.size}) × {it.quantity}
+                              {it.productName} ({it.size}
+                              {it.color ? `, ${it.color}` : ''}) × {it.quantity}
                             </span>
                             <span className="font-semibold">
                               {formatInr(it.price * it.quantity)}
@@ -1702,9 +2176,89 @@ export const OwnerDashboardPage: React.FC = () => {
         {activeTab === 'reviews' && (
           <div className="space-y-8">
             <section className="space-y-4">
-              <h1 className="font-display text-3xl font-bold text-[#214B38]">
-                Review Moderation
-              </h1>
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <h1 className="font-display text-3xl font-bold text-[#214B38]">
+                  Review Moderation &amp; Testimonials
+                </h1>
+                <button
+                  type="button"
+                  onClick={() => setShowReviewForm((prev) => !prev)}
+                  className="inline-flex items-center gap-1.5 px-4 py-2 bg-[#214B38] text-[#F7F2E8] rounded-lg text-xs font-semibold"
+                >
+                  <Plus className="h-4 w-4" />
+                  {showReviewForm ? 'Close Form' : 'Add Customer Review'}
+                </button>
+              </div>
+
+              {showReviewForm && (
+                <form
+                  onSubmit={handleCreateOwnerReview}
+                  className="bg-white border-2 border-[#B99A54] rounded-xl p-5 space-y-3 max-w-2xl"
+                >
+                  <h2 className="font-display text-xl font-bold text-[#214B38]">
+                    Publish Direct Client Review (WhatsApp / Instagram Feedback)
+                  </h2>
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <input
+                      type="text"
+                      required
+                      value={revCustomerName}
+                      onChange={(e) => setRevCustomerName(e.target.value)}
+                      placeholder="Customer Name *"
+                      className="px-3 py-2 text-sm bg-[#F7F2E8]/60 border border-[#B99A54]/50 rounded-lg"
+                    />
+                    <select
+                      value={revRating}
+                      onChange={(e) => setRevRating(Number(e.target.value))}
+                      className="px-3 py-2 text-sm bg-[#F7F2E8]/60 border border-[#B99A54]/50 rounded-lg"
+                    >
+                      <option value={5}>5 Stars (★★★★★)</option>
+                      <option value={4}>4 Stars (★★★★)</option>
+                      <option value={3}>3 Stars (★★★)</option>
+                      <option value={2}>2 Stars (★★)</option>
+                      <option value={1}>1 Star (★)</option>
+                    </select>
+                    <select
+                      value={revProductId}
+                      onChange={(e) => setRevProductId(e.target.value)}
+                      className="px-3 py-2 text-sm bg-[#F7F2E8]/60 border border-[#B99A54]/50 rounded-lg"
+                    >
+                      <option value="">General Studio Review</option>
+                      {allProductsForOwner.map((p) => (
+                        <option key={p.id} value={p.id}>
+                          {p.name}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  <textarea
+                    rows={3}
+                    required
+                    value={revComment}
+                    onChange={(e) => setRevComment(e.target.value)}
+                    placeholder="Customer review text (at least 5 characters)..."
+                    className="w-full px-3 py-2 text-sm bg-[#F7F2E8]/60 border border-[#B99A54]/50 rounded-lg"
+                  />
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <label className="inline-flex items-center gap-2 text-xs font-medium text-[#214B38] cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={revFeatured}
+                        onChange={(e) => setRevFeatured(e.target.checked)}
+                      />
+                      Highlight on Homepage Reviews
+                    </label>
+                    <button
+                      type="submit"
+                      disabled={busyAction === 'save-review'}
+                      className="px-4 py-2 bg-[#743638] text-[#F7F2E8] rounded-lg text-xs font-semibold disabled:opacity-60"
+                    >
+                      {busyAction === 'save-review' ? 'Publishing...' : 'Publish Review Live'}
+                    </button>
+                  </div>
+                </form>
+              )}
+
               {allReviews.length === 0 ? (
                 <p className="bg-white border border-[#B99A54]/40 rounded-xl p-6 text-sm text-[#4A5D52]">
                   No customer reviews submitted yet.
@@ -1872,6 +2426,66 @@ export const OwnerDashboardPage: React.FC = () => {
                 </div>
               </div>
 
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-xs font-semibold text-[#214B38] mb-1">
+                    Owner Name
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={contentDraft.ownerName}
+                    onChange={(e) =>
+                      setContentDraft((p) => ({ ...p, ownerName: e.target.value }))
+                    }
+                    className="w-full px-3 py-2 text-sm bg-[#F7F2E8]/60 border border-[#B99A54]/50 rounded-lg"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-[#214B38] mb-1">
+                    Studio Location
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={contentDraft.location}
+                    onChange={(e) =>
+                      setContentDraft((p) => ({ ...p, location: e.target.value }))
+                    }
+                    className="w-full px-3 py-2 text-sm bg-[#F7F2E8]/60 border border-[#B99A54]/50 rounded-lg"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-xs font-semibold text-[#214B38] mb-1">
+                    About Section Heading
+                  </label>
+                  <input
+                    type="text"
+                    value={contentDraft.aboutHeading}
+                    onChange={(e) =>
+                      setContentDraft((p) => ({ ...p, aboutHeading: e.target.value }))
+                    }
+                    className="w-full px-3 py-2 text-sm bg-[#F7F2E8]/60 border border-[#B99A54]/50 rounded-lg"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-[#214B38] mb-1">
+                    Footer Thank-You Note
+                  </label>
+                  <input
+                    type="text"
+                    value={contentDraft.footerNote}
+                    onChange={(e) =>
+                      setContentDraft((p) => ({ ...p, footerNote: e.target.value }))
+                    }
+                    className="w-full px-3 py-2 text-sm bg-[#F7F2E8]/60 border border-[#B99A54]/50 rounded-lg"
+                  />
+                </div>
+              </div>
+
               <div>
                 <label className="block text-xs font-semibold text-[#214B38] mb-1">
                   Top Announcement Banner Text
@@ -1920,23 +2534,39 @@ export const OwnerDashboardPage: React.FC = () => {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div className="p-3 bg-[#F7F2E8]/60 border border-[#B99A54]/40 rounded-lg space-y-2">
                   <p className="text-xs font-semibold text-[#214B38]">Homepage Hero Photo</p>
-                  <label className="inline-flex items-center gap-2 px-3 py-1.5 bg-white border border-[#B99A54] rounded text-xs font-medium cursor-pointer">
-                    <ImagePlus className="h-3.5 w-3.5" />
-                    Upload New Hero Photo
-                    <input
-                      type="file"
-                      accept="image/*"
-                      onChange={(e) => void handleUploadBrandingImage('heroImageUrl', e)}
-                      className="hidden"
-                    />
-                  </label>
+                  <div className="flex items-center gap-3">
+                    {contentDraft.heroImageUrl && (
+                      <img
+                        src={contentDraft.heroImageUrl}
+                        alt="Hero preview"
+                        className="w-16 h-16 rounded-lg object-cover border border-[#B99A54]/60 shrink-0"
+                      />
+                    )}
+                    <label className="inline-flex items-center gap-2 px-3 py-1.5 bg-white border border-[#B99A54] rounded text-xs font-medium cursor-pointer">
+                      <ImagePlus className="h-3.5 w-3.5" />
+                      Upload New Hero Photo
+                      <input
+                        type="file"
+                        accept="image/*"
+                        onChange={(e) => void handleUploadBrandingImage('heroImageUrl', e)}
+                        className="hidden"
+                      />
+                    </label>
+                  </div>
                 </div>
 
                 <div className="p-3 bg-[#F7F2E8]/60 border border-[#B99A54]/40 rounded-lg space-y-2">
                   <p className="text-xs font-semibold text-[#214B38]">
                     Studio Logo (Circular TAS Seal by default)
                   </p>
-                  <div className="flex gap-2">
+                  <div className="flex flex-wrap items-center gap-3">
+                    {contentDraft.logoUrl && (
+                      <img
+                        src={contentDraft.logoUrl}
+                        alt="Logo preview"
+                        className="w-14 h-14 rounded-full object-cover border border-[#B99A54] bg-white shrink-0"
+                      />
+                    )}
                     <label className="inline-flex items-center gap-2 px-3 py-1.5 bg-white border border-[#B99A54] rounded text-xs font-medium cursor-pointer">
                       <ImagePlus className="h-3.5 w-3.5" />
                       Upload Logo
@@ -1958,7 +2588,7 @@ export const OwnerDashboardPage: React.FC = () => {
                         }
                         className="px-2.5 py-1.5 text-xs text-[#743638] border border-[#743638]/40 rounded"
                       >
-                        Use New Studio Logo
+                        Use Studio Seal
                       </button>
                     )}
                   </div>
@@ -2189,13 +2819,13 @@ export const OwnerDashboardPage: React.FC = () => {
                 Manage FAQs
               </h2>
 
-              <form onSubmit={handleAddFaq} className="space-y-3">
+              <form onSubmit={handleSaveFaq} className="space-y-3">
                 <input
                   type="text"
                   required
                   value={faqQ}
                   onChange={(e) => setFaqQ(e.target.value)}
-                  placeholder="New FAQ Question"
+                  placeholder={editingFaqId ? 'Edit FAQ Question' : 'New FAQ Question'}
                   className="w-full px-3 py-2 text-sm bg-[#F7F2E8]/60 border border-[#B99A54]/50 rounded-lg"
                 />
                 <textarea
@@ -2203,15 +2833,39 @@ export const OwnerDashboardPage: React.FC = () => {
                   required
                   value={faqA}
                   onChange={(e) => setFaqA(e.target.value)}
-                  placeholder="FAQ Answer"
+                  placeholder={editingFaqId ? 'Edit FAQ Answer' : 'FAQ Answer'}
                   className="w-full px-3 py-2 text-sm bg-[#F7F2E8]/60 border border-[#B99A54]/50 rounded-lg"
                 />
-                <button
-                  type="submit"
-                  className="px-4 py-2 bg-[#743638] text-[#F7F2E8] rounded-lg text-xs font-semibold"
-                >
-                  Add FAQ
-                </button>
+                <div className="flex flex-wrap items-center gap-3">
+                  <label className="inline-flex items-center gap-2 text-xs text-[#214B38] cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={faqActive}
+                      onChange={(e) => setFaqActive(e.target.checked)}
+                    />
+                    Visible on Public FAQ Page
+                  </label>
+                  <button
+                    type="submit"
+                    className="px-4 py-2 bg-[#743638] text-[#F7F2E8] rounded-lg text-xs font-semibold"
+                  >
+                    {editingFaqId ? 'Update FAQ' : 'Add FAQ'}
+                  </button>
+                  {editingFaqId && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setEditingFaqId(null);
+                        setFaqQ('');
+                        setFaqA('');
+                        setFaqActive(true);
+                      }}
+                      className="px-3 py-2 border border-[#B99A54] text-xs rounded-lg"
+                    >
+                      Cancel
+                    </button>
+                  )}
+                </div>
               </form>
 
               <div className="space-y-2 pt-2">
@@ -2221,17 +2875,50 @@ export const OwnerDashboardPage: React.FC = () => {
                     className="p-3 bg-[#F7F2E8]/50 border border-[#B99A54]/30 rounded-lg flex items-start justify-between gap-3"
                   >
                     <div>
-                      <p className="text-sm font-semibold text-[#214B38]">{f.question}</p>
+                      <p className="text-sm font-semibold text-[#214B38]">
+                        {f.question}
+                        {!f.isActive && (
+                          <span className="ml-2 text-[10px] text-[#743638] uppercase">
+                            (Hidden)
+                          </span>
+                        )}
+                      </p>
                       <p className="text-xs text-[#4A5D52] mt-0.5">{f.answer}</p>
                     </div>
-                    <button
-                      type="button"
-                      onClick={() => void deleteDoc(doc(db, 'faqs', f.id))}
-                      className="text-[#743638] p-1"
-                      aria-label="Delete FAQ"
-                    >
-                      <Trash2 className="h-4 w-4" />
-                    </button>
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setEditingFaqId(f.id);
+                          setFaqQ(f.question);
+                          setFaqA(f.answer);
+                          setFaqActive(f.isActive);
+                        }}
+                        className="px-2.5 py-1 text-xs bg-white border border-[#B99A54]/60 rounded font-medium text-[#214B38]"
+                      >
+                        Edit
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          void deleteDoc(doc(db, 'faqs', f.id))
+                            .then(() => {
+                              notify('FAQ deleted.');
+                              return refreshCatalog();
+                            })
+                            .catch((err) =>
+                              notify(
+                                `Could not delete FAQ: ${extractReadableError(err, 'Delete failed.')}`,
+                                'error',
+                              ),
+                            )
+                        }
+                        className="text-[#743638] p-1"
+                        aria-label="Delete FAQ"
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </button>
+                    </div>
                   </div>
                 ))}
               </div>

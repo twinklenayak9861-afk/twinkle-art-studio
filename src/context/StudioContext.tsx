@@ -72,8 +72,8 @@ interface StudioContextValue {
   isCartOpen: boolean;
   setIsCartOpen: (open: boolean) => void;
   addToCart: (item: CartItem) => void;
-  updateCartQty: (productId: string, size: string, quantity: number) => void;
-  removeFromCart: (productId: string, size: string) => void;
+  updateCartQty: (productId: string, size: string, color: string | undefined, quantity: number) => void;
+  removeFromCart: (productId: string, size: string, color?: string) => void;
   clearCart: () => void;
   searchQuery: string;
   setSearchQuery: (q: string) => void;
@@ -91,6 +91,97 @@ const GUEST_SESSION: ServerSession = {
   studioOwnerId: null,
   role: 'guest',
 };
+
+function replaceCuttackWithKataka(text: string): string {
+  return text.replace(/\bcuttack\b/gi, 'Kataka');
+}
+
+function hydrateSiteSettings(raw: Partial<SiteSettings>): SiteSettings {
+  const merged = { ...DEFAULT_SITE_SETTINGS, ...raw };
+  return {
+    ...merged,
+    location: replaceCuttackWithKataka(merged.location),
+    announcementText: replaceCuttackWithKataka(merged.announcementText),
+    aboutContent: replaceCuttackWithKataka(merged.aboutContent),
+    seoTitle: replaceCuttackWithKataka(merged.seoTitle),
+    seoDescription: replaceCuttackWithKataka(merged.seoDescription),
+  };
+}
+
+function hydrateFaqItem(raw: FaqItem): FaqItem {
+  return {
+    ...raw,
+    question: replaceCuttackWithKataka(raw.question),
+    answer: replaceCuttackWithKataka(raw.answer),
+  };
+}
+
+function hydrateProduct(raw: Product): Product {
+  const starter = INITIAL_PRODUCTS.find((p) => p.id === raw.id);
+  if (!starter) return raw;
+
+  const hasUserUploadedImage =
+    Array.isArray(raw.images) &&
+    raw.images.some((img) => img.startsWith('/api/media/') || img.startsWith('data:'));
+  const hasRealAssetImage =
+    Array.isArray(raw.images) && raw.images.some((img) => img.startsWith('/assets/aistudio/'));
+
+  const resolvedImages =
+    hasUserUploadedImage || hasRealAssetImage
+      ? raw.images
+      : starter.images.length > 0
+        ? starter.images
+        : raw.images;
+
+  const mergedExtras = Array.from(
+    new Set([
+      ...(raw.additionalCategoryIds || []),
+      ...(starter.additionalCategoryIds || []),
+      starter.categoryId,
+    ]),
+  ).filter((cid) => cid !== raw.categoryId);
+
+  const shouldUseStarterPricing =
+    raw.id === 'prod-handmade-crochet-key-ring' && raw.basePrice === 199;
+
+  return {
+    ...raw,
+    images: resolvedImages,
+    additionalCategoryIds: mergedExtras,
+    ...(shouldUseStarterPricing
+      ? {
+          variants: starter.variants,
+          basePrice: starter.basePrice,
+          colorOptions: starter.colorOptions,
+          name: starter.name,
+        }
+      : {}),
+  };
+}
+
+function hydrateProductList(dbList: Product[]): Product[] {
+  const byId = new Map(dbList.map((p) => [p.id, hydrateProduct(p)]));
+  for (const starterProd of INITIAL_PRODUCTS) {
+    if (!byId.has(starterProd.id)) {
+      byId.set(starterProd.id, starterProd);
+    }
+  }
+  const merged = Array.from(byId.values());
+  merged.sort((a, b) => (a.displayOrder ?? 999) - (b.displayOrder ?? 999));
+  return merged;
+}
+
+function hydrateCategories(dbList: Category[]): Category[] {
+  const byId = new Map(dbList.map((c) => [c.id, c]));
+  for (const starterCat of INITIAL_CATEGORIES) {
+    if (!byId.has(starterCat.id)) {
+      byId.set(starterCat.id, starterCat);
+    }
+  }
+  const merged = Array.from(byId.values());
+  merged.sort((a, b) => (a.displayOrder ?? 999) - (b.displayOrder ?? 999));
+  return merged;
+}
 
 export const StudioProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [currentPath, setCurrentPath] = useState<string>(() => window.location.pathname || '/');
@@ -241,39 +332,47 @@ export const StudioProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   const loadPublicCatalog = useCallback(async () => {
     setCatalogLoading(true);
     try {
-      const [settingsSnap, catSnap, prodSnap, revSnap, faqSnap] = await Promise.all([
+      const [settingsRes, catRes, prodRes, revRes, faqRes] = await Promise.allSettled([
         getDoc(doc(db, 'siteSettings', 'studio')),
         getDocs(query(collection(db, 'categories'), limit(50))),
-        getDocs(query(collection(db, 'products'), where('isPublished', '==', true), limit(120))),
+        getDocs(query(collection(db, 'products'), where('isPublished', '==', true), limit(150))),
         getDocs(query(collection(db, 'reviews'), where('status', '==', 'approved'), limit(80))),
         getDocs(query(collection(db, 'faqs'), where('isActive', '==', true), limit(50))),
       ]);
 
-      const dbInitialized = settingsSnap.exists() || !prodSnap.empty;
-      setHasFirestoreCatalog(dbInitialized);
+      const settingsSnap = settingsRes.status === 'fulfilled' ? settingsRes.value : null;
+      const catSnap = catRes.status === 'fulfilled' ? catRes.value : null;
+      const prodSnap = prodRes.status === 'fulfilled' ? prodRes.value : null;
+      const revSnap = revRes.status === 'fulfilled' ? revRes.value : null;
+      const faqSnap = faqRes.status === 'fulfilled' ? faqRes.value : null;
 
-      if (settingsSnap.exists()) {
-        setSettings({ ...DEFAULT_SITE_SETTINGS, ...(settingsSnap.data() as Partial<SiteSettings>) });
+      const hasDbCatalog = Boolean((prodSnap && !prodSnap.empty) || (catSnap && !catSnap.empty));
+      setHasFirestoreCatalog(hasDbCatalog);
+
+      if (settingsSnap?.exists()) {
+        setSettings(hydrateSiteSettings(settingsSnap.data() as Partial<SiteSettings>));
       }
-      if (!catSnap.empty) {
+      if (catSnap && !catSnap.empty) {
         const list = catSnap.docs.map((d) => d.data() as Category);
-        list.sort((a, b) => a.displayOrder - b.displayOrder);
-        setCategories(list);
+        setCategories(hydrateCategories(list));
       }
-      if (dbInitialized) {
+      if (prodSnap && !prodSnap.empty) {
         const prodList = prodSnap.docs.map((d) => d.data() as Product);
-        prodList.sort((a, b) => a.displayOrder - b.displayOrder);
-        setPublishedProducts(prodList);
-      } else {
+        setPublishedProducts(hydrateProductList(prodList));
+      } else if (!hasDbCatalog) {
         setPublishedProducts(INITIAL_PRODUCTS);
+      } else {
+        setPublishedProducts([]);
       }
 
-      const revList = revSnap.docs.map((d) => d.data() as Review);
-      setReviews(revList);
+      if (revSnap) {
+        const revList = revSnap.docs.map((d) => d.data() as Review);
+        setReviews(revList);
+      }
 
-      if (!faqSnap.empty) {
-        const faqList = faqSnap.docs.map((d) => d.data() as FaqItem);
-        faqList.sort((a, b) => a.displayOrder - b.displayOrder);
+      if (faqSnap && !faqSnap.empty) {
+        const faqList = faqSnap.docs.map((d) => hydrateFaqItem(d.data() as FaqItem));
+        faqList.sort((a, b) => (a.displayOrder ?? 999) - (b.displayOrder ?? 999));
         setFaqs(faqList);
       }
     } catch (error) {
@@ -287,18 +386,80 @@ export const StudioProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     void loadPublicCatalog();
   }, [loadPublicCatalog]);
 
-  // Real-time catalog sync when owner is active
+  // Real-time catalog sync: owner receives full catalog (incl. drafts), public receives live published updates
   useEffect(() => {
-    if (!authReady || !isOwner) {
-      setOwnerProducts([]);
-      return;
+    if (!authReady) return;
+
+    if (!isOwner) {
+      const unsubPubProds = onSnapshot(
+        query(collection(db, 'products'), where('isPublished', '==', true), limit(150)),
+        (snap) => {
+          if (!snap.empty) {
+            setHasFirestoreCatalog(true);
+            const list = snap.docs.map((d) => d.data() as Product);
+            setPublishedProducts(hydrateProductList(list));
+          }
+        },
+        (err) => console.warn('Public products live sync note:', err),
+      );
+
+      const unsubPubCats = onSnapshot(
+        query(collection(db, 'categories'), limit(50)),
+        (snap) => {
+          if (!snap.empty) {
+            setHasFirestoreCatalog(true);
+            const list = snap.docs.map((d) => d.data() as Category);
+            setCategories(hydrateCategories(list));
+          }
+        },
+        (err) => console.warn('Public categories live sync note:', err),
+      );
+
+      const unsubPubSettings = onSnapshot(
+        doc(db, 'siteSettings', 'studio'),
+        (snap) => {
+          if (snap.exists()) {
+            setSettings(hydrateSiteSettings(snap.data() as Partial<SiteSettings>));
+          }
+        },
+        (err) => console.warn('Public settings live sync note:', err),
+      );
+
+      const unsubPubFaqs = onSnapshot(
+        query(collection(db, 'faqs'), where('isActive', '==', true), limit(50)),
+        (snap) => {
+          if (!snap.empty) {
+            const list = snap.docs.map((d) => hydrateFaqItem(d.data() as FaqItem));
+            list.sort((a, b) => (a.displayOrder ?? 999) - (b.displayOrder ?? 999));
+            setFaqs(list);
+          }
+        },
+        (err) => console.warn('Public FAQs live sync note:', err),
+      );
+
+      const unsubPubReviews = onSnapshot(
+        query(collection(db, 'reviews'), where('status', '==', 'approved'), limit(80)),
+        (snap) => {
+          const list = snap.docs.map((d) => d.data() as Review);
+          setReviews(list);
+        },
+        (err) => console.warn('Public reviews live sync note:', err),
+      );
+
+      return () => {
+        unsubPubProds();
+        unsubPubCats();
+        unsubPubSettings();
+        unsubPubFaqs();
+        unsubPubReviews();
+      };
     }
 
     const unsubProds = onSnapshot(
       query(collection(db, 'products'), limit(150)),
       (snap) => {
-        const list = snap.docs.map((d) => d.data() as Product);
-        list.sort((a, b) => a.displayOrder - b.displayOrder);
+        const rawList = snap.docs.map((d) => d.data() as Product);
+        const list = hydrateProductList(rawList);
         setOwnerProducts(list);
         if (!snap.empty) {
           setHasFirestoreCatalog(true);
@@ -312,9 +473,9 @@ export const StudioProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       query(collection(db, 'categories'), limit(50)),
       (snap) => {
         if (!snap.empty) {
+          setHasFirestoreCatalog(true);
           const list = snap.docs.map((d) => d.data() as Category);
-          list.sort((a, b) => a.displayOrder - b.displayOrder);
-          setCategories(list);
+          setCategories(hydrateCategories(list));
         }
       },
       (err) => handleFirestoreError(err, OperationType.LIST, 'categories'),
@@ -324,8 +485,7 @@ export const StudioProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       doc(db, 'siteSettings', 'studio'),
       (snap) => {
         if (snap.exists()) {
-          setHasFirestoreCatalog(true);
-          setSettings({ ...DEFAULT_SITE_SETTINGS, ...(snap.data() as Partial<SiteSettings>) });
+          setSettings(hydrateSiteSettings(snap.data() as Partial<SiteSettings>));
         }
       },
       (err) => handleFirestoreError(err, OperationType.GET, 'siteSettings/studio'),
@@ -335,12 +495,20 @@ export const StudioProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       query(collection(db, 'faqs'), limit(50)),
       (snap) => {
         if (!snap.empty) {
-          const list = snap.docs.map((d) => d.data() as FaqItem);
-          list.sort((a, b) => a.displayOrder - b.displayOrder);
+          const list = snap.docs.map((d) => hydrateFaqItem(d.data() as FaqItem));
+          list.sort((a, b) => (a.displayOrder ?? 999) - (b.displayOrder ?? 999));
           setFaqs(list);
         }
       },
       (err) => handleFirestoreError(err, OperationType.LIST, 'faqs'),
+    );
+
+    const unsubPubReviews = onSnapshot(
+      query(collection(db, 'reviews'), where('status', '==', 'approved'), limit(80)),
+      (snap) => {
+        setReviews(snap.docs.map((d) => d.data() as Review));
+      },
+      (err) => console.warn('Reviews live sync note:', err),
     );
 
     return () => {
@@ -348,6 +516,7 @@ export const StudioProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       unsubCats();
       unsubSettings();
       unsubFaqs();
+      unsubPubReviews();
     };
   }, [authReady, isOwner]);
 
@@ -418,6 +587,9 @@ export const StudioProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       doc(db, 'siteSettings', 'studio'),
       {
         logoUrl: DEFAULT_SITE_SETTINGS.logoUrl,
+        location: DEFAULT_SITE_SETTINGS.location,
+        announcementText: DEFAULT_SITE_SETTINGS.announcementText,
+        aboutContent: DEFAULT_SITE_SETTINGS.aboutContent,
         seoTitle: DEFAULT_SITE_SETTINGS.seoTitle,
         seoDescription: DEFAULT_SITE_SETTINGS.seoDescription,
         updatedAt: serverTimestamp(),
@@ -434,6 +606,44 @@ export const StudioProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         ...cat,
         updatedAt: serverTimestamp(),
       });
+    }
+
+    for (const faq of INITIAL_FAQS) {
+      batch.set(doc(db, 'faqs', faq.id), {
+        ...faq,
+        updatedAt: serverTimestamp(),
+      });
+    }
+
+    const existingSnap = await getDocs(query(collection(db, 'products'), limit(150)));
+    const existingById = new Map(existingSnap.docs.map((d) => [d.id, d.data() as Product]));
+
+    for (const prod of INITIAL_PRODUCTS) {
+      const current = existingById.get(prod.id);
+      if (current) {
+        const keepCustomImages =
+          current.images?.some((img) => img.startsWith('/api/media/') || img.startsWith('data:'));
+        batch.update(doc(db, 'products', prod.id), {
+          name: prod.name,
+          slug: prod.slug,
+          description: prod.description,
+          images: keepCustomImages ? current.images : prod.images,
+          additionalCategoryIds: prod.additionalCategoryIds || [],
+          subCategory: prod.subCategory || '',
+          variants: prod.variants,
+          colorOptions: prod.colorOptions || [],
+          basePrice: prod.basePrice,
+          categoryId: prod.categoryId,
+          categoryName: prod.categoryName,
+          updatedAt: serverTimestamp(),
+        });
+      } else {
+        batch.set(doc(db, 'products', prod.id), {
+          ...prod,
+          createdAt: serverTimestamp(),
+          updatedAt: serverTimestamp(),
+        });
+      }
     }
 
     try {
@@ -459,7 +669,12 @@ export const StudioProvider: React.FC<{ children: React.ReactNode }> = ({ childr
 
   const addToCart = useCallback((item: CartItem) => {
     setCart((prev) => {
-      const idx = prev.findIndex((i) => i.productId === item.productId && i.size === item.size);
+      const idx = prev.findIndex(
+        (i) =>
+          i.productId === item.productId &&
+          i.size === item.size &&
+          (i.color || '') === (item.color || ''),
+      );
       if (idx >= 0) {
         const next = [...prev];
         next[idx] = { ...next[idx], quantity: next[idx].quantity + item.quantity };
@@ -470,18 +685,41 @@ export const StudioProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     setIsCartOpen(true);
   }, []);
 
-  const updateCartQty = useCallback((productId: string, size: string, quantity: number) => {
-    setCart((prev) =>
-      quantity <= 0
-        ? prev.filter((i) => !(i.productId === productId && i.size === size))
-        : prev.map((i) =>
-            i.productId === productId && i.size === size ? { ...i, quantity } : i,
-          ),
-    );
-  }, []);
+  const updateCartQty = useCallback(
+    (productId: string, size: string, color: string | undefined, quantity: number) => {
+      setCart((prev) =>
+        quantity <= 0
+          ? prev.filter(
+              (i) =>
+                !(
+                  i.productId === productId &&
+                  i.size === size &&
+                  (i.color || '') === (color || '')
+                ),
+            )
+          : prev.map((i) =>
+              i.productId === productId &&
+              i.size === size &&
+              (i.color || '') === (color || '')
+                ? { ...i, quantity }
+                : i,
+            ),
+      );
+    },
+    [],
+  );
 
-  const removeFromCart = useCallback((productId: string, size: string) => {
-    setCart((prev) => prev.filter((i) => !(i.productId === productId && i.size === size)));
+  const removeFromCart = useCallback((productId: string, size: string, color?: string) => {
+    setCart((prev) =>
+      prev.filter(
+        (i) =>
+          !(
+            i.productId === productId &&
+            i.size === size &&
+            (i.color || '') === (color || '')
+          ),
+      ),
+    );
   }, []);
 
   const clearCart = useCallback(() => {

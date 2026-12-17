@@ -23,9 +23,11 @@ export interface Product {
   description: string;
   categoryId: string;
   categoryName: string;
+  additionalCategoryIds?: string[];
   subCategory?: string;
   images: string[];
   variants: ProductVariant[];
+  colorOptions?: string[];
   basePrice: number;
   availability: AvailabilityStatus;
   isPublished: boolean;
@@ -43,6 +45,7 @@ export interface Category {
   name: string;
   slug: string;
   description?: string;
+  imageUrl?: string;
   subCategories?: string[];
   displayOrder: number;
   isActive: boolean;
@@ -53,6 +56,7 @@ export interface OrderItem {
   productId: string;
   productName: string;
   size: string;
+  color?: string;
   price: number;
   quantity: number;
   image: string;
@@ -178,6 +182,7 @@ export interface CartItem {
   name: string;
   image: string;
   size: string;
+  color?: string;
   price: number;
   quantity: number;
 }

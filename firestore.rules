@@ -64,12 +64,18 @@ service cloud.firestore {
 
     function isValidCategory(data, categoryId) {
       return data.keys().hasAll(['id', 'name', 'slug', 'displayOrder', 'isActive', 'updatedAt']) &&
-        data.keys().hasOnly(['id', 'name', 'slug', 'description', 'displayOrder', 'isActive', 'updatedAt']) &&
+        data.keys().hasOnly(['id', 'name', 'slug', 'description', 'imageUrl', 'subCategories', 'displayOrder', 'isActive', 'updatedAt']) &&
         data.id == categoryId &&
         isValidId(data.id) &&
         data.name is string && data.name.size() >= 1 && data.name.size() <= 80 &&
         data.slug is string && data.slug.size() >= 1 && data.slug.size() <= 100 && data.slug.matches('^[a-z0-9\\-]+$') &&
         (!('description' in data) || (data.description is string && data.description.size() <= 500)) &&
+        (!('imageUrl' in data) || (data.imageUrl is string && data.imageUrl.size() <= 500)) &&
+        (!('subCategories' in data) || (
+          data.subCategories is list &&
+          data.subCategories.size() <= 20 &&
+          (data.subCategories.size() == 0 || (data.subCategories[0] is string && data.subCategories[0].size() >= 1 && data.subCategories[0].size() <= 100))
+        )) &&
         data.displayOrder is number &&
         data.isActive is bool &&
         data.updatedAt is timestamp;
@@ -84,9 +90,9 @@ service cloud.firestore {
         ]) &&
         data.keys().hasOnly([
           'id', 'name', 'slug', 'description', 'categoryId', 'categoryName',
-          'images', 'variants', 'basePrice', 'availability', 'isPublished',
-          'isFeatured', 'isBestSeller', 'isNewArrival', 'displayOrder',
-          'preparationDays', 'createdAt', 'updatedAt'
+          'additionalCategoryIds', 'subCategory', 'images', 'variants', 'colorOptions', 'basePrice', 'availability',
+          'isPublished', 'isFeatured', 'isBestSeller', 'isNewArrival',
+          'displayOrder', 'preparationDays', 'createdAt', 'updatedAt'
         ]) &&
         data.id == productId &&
         isValidId(data.id) &&
@@ -95,10 +101,21 @@ service cloud.firestore {
         data.description is string && data.description.size() >= 5 && data.description.size() <= 4000 &&
         data.categoryId is string && data.categoryId.size() >= 1 && data.categoryId.size() <= 128 &&
         data.categoryName is string && data.categoryName.size() >= 1 && data.categoryName.size() <= 80 &&
-        data.images is list && data.images.size() >= 1 && data.images.size() <= 8 &&
-        data.images[0] is string && data.images[0].size() >= 1 && data.images[0].size() <= 500 &&
+        (!('additionalCategoryIds' in data) || (
+          data.additionalCategoryIds is list &&
+          data.additionalCategoryIds.size() <= 15 &&
+          (data.additionalCategoryIds.size() == 0 || (data.additionalCategoryIds[0] is string && data.additionalCategoryIds[0].size() >= 1 && data.additionalCategoryIds[0].size() <= 128))
+        )) &&
+        (!('subCategory' in data) || (data.subCategory is string && data.subCategory.size() <= 100)) &&
+        data.images is list && data.images.size() <= 8 &&
+        (data.images.size() == 0 || (data.images[0] is string && data.images[0].size() >= 1 && data.images[0].size() <= 500)) &&
         data.variants is list && data.variants.size() >= 1 && data.variants.size() <= 10 &&
         data.variants[0] is map &&
+        (!('colorOptions' in data) || (
+          data.colorOptions is list &&
+          data.colorOptions.size() <= 20 &&
+          (data.colorOptions.size() == 0 || (data.colorOptions[0] is string && data.colorOptions[0].size() >= 1 && data.colorOptions[0].size() <= 60))
+        )) &&
         data.basePrice is number && data.basePrice >= 0 &&
         data.availability in ['in_stock', 'made_to_order', 'sold_out'] &&
         data.isPublished is bool &&
@@ -414,8 +431,7 @@ service cloud.firestore {
         isVerifiedIdentity() &&
         isValidReview(incoming(), reviewId) &&
         incoming().userId == request.auth.uid &&
-        incoming().status == 'pending' &&
-        incoming().isFeatured == false &&
+        (isAdmin() || (incoming().status == 'pending' && incoming().isFeatured == false)) &&
         incoming().createdAt == request.time &&
         incoming().updatedAt == request.time;
       allow update: if isValidId(reviewId) &&

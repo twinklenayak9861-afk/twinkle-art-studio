@@ -13,7 +13,7 @@ import {
   Truck,
 } from 'lucide-react';
 import { useStudio } from '../context/StudioContext';
-import { buildWhatsAppUrl, formatInr } from '../data/studioDefaults';
+import { buildWhatsAppUrl, formatInr, getColorSwatchHex } from '../data/studioDefaults';
 import type { Product } from '../types/studio';
 import { ProductCard } from './ProductCard';
 
@@ -22,17 +22,19 @@ interface ProductDetailViewProps {
 }
 
 export const ProductDetailView: React.FC<ProductDetailViewProps> = ({ slug }) => {
-  const { products, navigate, settings, firebaseUser, addToCart, reviews } = useStudio();
+  const { products, categories, navigate, settings, firebaseUser, addToCart, reviews } = useStudio();
   const product: Product | undefined = products.find((p) => p.slug === slug || p.id === slug);
 
   const [activeImageIdx, setActiveImageIdx] = useState(0);
   const [selectedVariantIdx, setSelectedVariantIdx] = useState(0);
+  const [selectedColorIdx, setSelectedColorIdx] = useState(0);
   const [quantity, setQuantity] = useState(1);
   const [imgError, setImgError] = useState(false);
 
   useEffect(() => {
     setActiveImageIdx(0);
     setSelectedVariantIdx(0);
+    setSelectedColorIdx(0);
     setQuantity(1);
     setImgError(false);
     if (product) {
@@ -61,6 +63,8 @@ export const ProductDetailView: React.FC<ProductDetailViewProps> = ({ slug }) =>
   }
 
   const variant = product.variants[selectedVariantIdx] || product.variants[0];
+  const colors = product.colorOptions || [];
+  const selectedColor = colors[selectedColorIdx] || colors[0] || '';
   const unitPrice =
     variant.discountedPrice && variant.discountedPrice > 0
       ? variant.discountedPrice
@@ -78,6 +82,7 @@ export const ProductDetailView: React.FC<ProductDetailViewProps> = ({ slug }) =>
     `I would like to order this handmade artwork:`,
     `• Product: ${product.name}`,
     `• Selected Size: ${variant.size}`,
+    selectedColor ? `• Selected Colour: ${selectedColor}` : '',
     `• Unit Price: ${formatInr(unitPrice)}`,
     `• Quantity: ${quantity}`,
     `• Estimated Total: ${formatInr(totalLinePrice)}`,
@@ -87,8 +92,17 @@ export const ProductDetailView: React.FC<ProductDetailViewProps> = ({ slug }) =>
     .join('\n');
 
   const related = products
-    .filter((p) => p.id !== product.id && p.categoryId === product.categoryId)
+    .filter(
+      (p) =>
+        p.id !== product.id &&
+        (p.categoryId === product.categoryId ||
+          (p.additionalCategoryIds || []).includes(product.categoryId) ||
+          (product.additionalCategoryIds || []).includes(p.categoryId)),
+    )
     .slice(0, 4);
+  const extraCatNames = (product.additionalCategoryIds || [])
+    .map((cid) => categories.find((c) => c.id === cid)?.name)
+    .filter(Boolean);
   const fallbackRelated =
     related.length > 0 ? related : products.filter((p) => p.id !== product.id).slice(0, 4);
 
@@ -159,7 +173,7 @@ export const ProductDetailView: React.FC<ProductDetailViewProps> = ({ slug }) =>
         <div className="lg:col-span-6 bg-white border border-[#B99A54]/40 rounded-2xl p-6 sm:p-8 space-y-6">
           <div>
             <p className="text-xs font-semibold uppercase tracking-wider text-[#743638] mb-1.5">
-              {product.categoryName}
+              {[product.categoryName, ...extraCatNames].join(' · ')}
               {product.subCategory ? ` · ${product.subCategory}` : ''}
             </p>
             <h1 className="font-display text-3xl sm:text-4xl font-bold text-[#214B38] leading-tight">
@@ -216,6 +230,40 @@ export const ProductDetailView: React.FC<ProductDetailViewProps> = ({ slug }) =>
             </div>
           </div>
 
+          {/* Colour Options Selector */}
+          {colors.length > 0 && (
+            <div>
+              <label className="block text-xs font-semibold uppercase tracking-wider text-[#214B38] mb-2.5">
+                Select Colour
+              </label>
+              <div className="flex flex-wrap gap-2">
+                {colors.map((c, idx) => {
+                  const swatch = getColorSwatchHex(c);
+                  return (
+                    <button
+                      key={c}
+                      type="button"
+                      onClick={() => setSelectedColorIdx(idx)}
+                      className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-lg border text-sm font-medium transition-colors ${
+                        selectedColorIdx === idx
+                          ? 'bg-[#743638] text-[#F7F2E8] border-[#743638]'
+                          : 'bg-[#F7F2E8] text-[#214B38] border-[#B99A54]/50 hover:border-[#743638]'
+                      }`}
+                    >
+                      {swatch && (
+                        <span
+                          className="w-3 h-3 rounded-full border border-black/20 shrink-0"
+                          style={{ backgroundColor: swatch }}
+                        />
+                      )}
+                      {c}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
           {/* Quantity */}
           <div className="flex items-center gap-4">
             <span className="text-xs font-semibold uppercase tracking-wider text-[#214B38]">
@@ -266,6 +314,7 @@ export const ProductDetailView: React.FC<ProductDetailViewProps> = ({ slug }) =>
                     name: product.name,
                     image: product.images[0] || '',
                     size: variant.size,
+                    ...(selectedColor ? { color: selectedColor } : {}),
                     price: unitPrice,
                     quantity,
                   })
