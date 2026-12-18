@@ -138,6 +138,8 @@ export const OwnerDashboardPage: React.FC = () => {
   const [busyAction, setBusyAction] = useState<string | null>(null);
   const [statusBanner, setStatusBanner] = useState<{ text: string; type: 'success' | 'error' } | null>(null);
   const [assetGroupFilter, setAssetGroupFilter] = useState<string>('All');
+  const [qrFrontPreviewUrl, setQrFrontPreviewUrl] = useState<string | null>(null);
+  const [qrBackPreviewUrl, setQrBackPreviewUrl] = useState<string | null>(null);
 
   const downloadImageFile = async (url: string, filename: string) => {
     try {
@@ -161,113 +163,526 @@ export const OwnerDashboardPage: React.FC = () => {
     }
   };
 
+  const loadCanvasImage = (src: string) =>
+    new Promise<HTMLImageElement>((resolve, reject) => {
+      const img = new Image();
+      img.crossOrigin = 'anonymous';
+      img.onload = () => resolve(img);
+      img.onerror = reject;
+      img.src = src;
+    });
+
+  const drawRoundedRect = (
+    ctx: CanvasRenderingContext2D,
+    x: number,
+    y: number,
+    w: number,
+    h: number,
+    r: number,
+  ) => {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.lineTo(x + w - r, y);
+    ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+    ctx.lineTo(x + w, y + h - r);
+    ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+    ctx.lineTo(x + r, y + h);
+    ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+    ctx.lineTo(x, y + r);
+    ctx.quadraticCurveTo(x, y, x + r, y);
+    ctx.closePath();
+  };
+
+  const drawFittedText = (
+    ctx: CanvasRenderingContext2D,
+    text: string,
+    x: number,
+    y: number,
+    maxWidth: number,
+    fontSpec: { weight?: string; style?: string; maxPx: number; minPx: number; family: string },
+  ) => {
+    let px = fontSpec.maxPx;
+    const prefix = `${fontSpec.style ? `${fontSpec.style} ` : ''}${fontSpec.weight ? `${fontSpec.weight} ` : ''}`;
+    while (px > fontSpec.minPx) {
+      ctx.font = `${prefix}${px}px ${fontSpec.family}`;
+      if (ctx.measureText(text).width <= maxWidth) break;
+      px -= 1;
+    }
+    ctx.font = `${prefix}${px}px ${fontSpec.family}`;
+    ctx.fillText(text, x, y);
+  };
+
+  const renderFrontCardDataUrl = async (): Promise<string> => {
+    if (document.fonts?.ready) {
+      await document.fonts.ready;
+    }
+    const [logoImg, qrImg] = await Promise.all([
+      loadCanvasImage(settings.logoUrl || '/assets/twinkle-logo.png'),
+      loadCanvasImage('/api/qr'),
+    ]);
+
+    const W = 1200;
+    const H = 1700;
+    const canvas = document.createElement('canvas');
+    canvas.width = W;
+    canvas.height = H;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) throw new Error('Canvas unavailable');
+
+    // Deep Satin Royal Forest Green Background
+    const grad = ctx.createLinearGradient(0, 0, 0, H);
+    grad.addColorStop(0, '#183A2B');
+    grad.addColorStop(0.5, '#214B38');
+    grad.addColorStop(1, '#163527');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, W, H);
+
+    // Double Luxury Gold Border + Corner Diamonds
+    ctx.strokeStyle = '#B99A54';
+    ctx.lineWidth = 6;
+    ctx.strokeRect(36, 36, W - 72, H - 72);
+    ctx.lineWidth = 2;
+    ctx.strokeRect(54, 54, W - 108, H - 108);
+
+    const corners: Array<[number, number]> = [
+      [54, 54],
+      [W - 54, 54],
+      [54, H - 54],
+      [W - 54, H - 54],
+    ];
+    ctx.fillStyle = '#E6C67C';
+    for (const [cx, cy] of corners) {
+      ctx.beginPath();
+      ctx.moveTo(cx, cy - 10);
+      ctx.lineTo(cx + 10, cy);
+      ctx.lineTo(cx, cy + 10);
+      ctx.lineTo(cx - 10, cy);
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    // Studio Circular Seal Logo
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(W / 2, 165, 82, 0, Math.PI * 2);
+    ctx.fillStyle = '#F7F2E8';
+    ctx.fill();
+    ctx.lineWidth = 5;
+    ctx.strokeStyle = '#B99A54';
+    ctx.stroke();
+    ctx.clip();
+    ctx.drawImage(logoImg, W / 2 - 74, 165 - 74, 148, 148);
+    ctx.restore();
+
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#F7F2E8';
+    drawFittedText(ctx, settings.businessName.toUpperCase(), W / 2, 316, 1020, {
+      weight: 'bold',
+      maxPx: 64,
+      minPx: 36,
+      family: '"Cormorant Garamond", Georgia, serif',
+    });
+
+    ctx.fillStyle = '#E6C67C';
+    drawFittedText(
+      ctx,
+      settings.tagline || 'Create • Decorate • Treasure Forever.',
+      W / 2,
+      366,
+      980,
+      {
+        style: 'italic',
+        weight: '600',
+        maxPx: 30,
+        minPx: 18,
+        family: '"Cormorant Garamond", Georgia, serif',
+      },
+    );
+
+    // Subtle Gold Divider Line
+    ctx.strokeStyle = 'rgba(230, 198, 124, 0.55)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(300, 396);
+    ctx.lineTo(W - 300, 396);
+    ctx.stroke();
+
+    ctx.fillStyle = '#F7F2E8';
+    drawFittedText(
+      ctx,
+      'ଓଡ଼ିଶାର ହାତ ତିଆରି କଳା  •  HANDCRAFTED ODISHA HERITAGE',
+      W / 2,
+      442,
+      1000,
+      {
+        weight: '600',
+        maxPx: 25,
+        minPx: 16,
+        family: '"Plus Jakarta Sans", system-ui, sans-serif',
+      },
+    );
+
+    // Rounded Cream Jewel QR Card Box
+    const cardX = 210;
+    const cardY = 486;
+    const cardW = W - 420;
+    const cardH = 740;
+    ctx.save();
+    ctx.shadowColor = 'rgba(0, 0, 0, 0.28)';
+    ctx.shadowBlur = 28;
+    ctx.shadowOffsetY = 12;
+    drawRoundedRect(ctx, cardX, cardY, cardW, cardH, 28);
+    ctx.fillStyle = '#F7F2E8';
+    ctx.fill();
+    ctx.restore();
+
+    drawRoundedRect(ctx, cardX + 12, cardY + 12, cardW - 24, cardH - 24, 20);
+    ctx.strokeStyle = '#B99A54';
+    ctx.lineWidth = 3;
+    ctx.stroke();
+
+    // Scannable QR Code
+    ctx.drawImage(qrImg, W / 2 - 265, cardY + 52, 530, 530);
+
+    ctx.fillStyle = '#214B38';
+    drawFittedText(ctx, 'SCAN TO EXPLORE DESIGNS, VIDEOS & PRICES', W / 2, cardY + 638, cardW - 72, {
+      weight: 'bold',
+      maxPx: 25,
+      minPx: 16,
+      family: '"Plus Jakarta Sans", system-ui, sans-serif',
+    });
+
+    ctx.fillStyle = '#743638';
+    drawFittedText(ctx, 'ସବୁ ଡିଜାଇନ୍, ଭିଡିଓ ଓ ଦାମ୍ ଦେଖିବାକୁ ସ୍କାନ୍ କରନ୍ତୁ', W / 2, cardY + 686, cardW - 72, {
+      weight: '600',
+      maxPx: 23,
+      minPx: 15,
+      family: '"Plus Jakarta Sans", system-ui, sans-serif',
+    });
+
+    // Website Pill Badge
+    drawRoundedRect(ctx, 240, 1278, W - 480, 74, 37);
+    ctx.fillStyle = 'rgba(185, 154, 84, 0.16)';
+    ctx.fill();
+    ctx.strokeStyle = '#B99A54';
+    ctx.lineWidth = 2.5;
+    ctx.stroke();
+
+    ctx.fillStyle = '#E6C67C';
+    drawFittedText(ctx, 'https://twinkleartstudio78.onrender.com', W / 2, 1325, W - 520, {
+      weight: 'bold',
+      maxPx: 30,
+      minPx: 18,
+      family: '"Plus Jakarta Sans", system-ui, sans-serif',
+    });
+
+    ctx.fillStyle = '#F7F2E8';
+    drawFittedText(
+      ctx,
+      `WhatsApp / Custom Orders: +${settings.whatsappNumber}   •   ${settings.ownerName}`,
+      W / 2,
+      1422,
+      1020,
+      {
+        weight: '600',
+        maxPx: 26,
+        minPx: 16,
+        family: '"Plus Jakarta Sans", system-ui, sans-serif',
+      },
+    );
+
+    ctx.fillStyle = '#E9E0D0';
+    drawFittedText(
+      ctx,
+      `${settings.location || 'Kataka, Odisha, India'}   •   100% Handmade   •   Pan-India Safe Shipping`,
+      W / 2,
+      1480,
+      1020,
+      {
+        weight: '500',
+        maxPx: 23,
+        minPx: 15,
+        family: '"Plus Jakarta Sans", system-ui, sans-serif',
+      },
+    );
+
+    ctx.fillStyle = '#E6C67C';
+    drawFittedText(
+      ctx,
+      'Jagannath Art  •  Sinhasan  •  Manabasa Khatuli  •  Mirror Decor  •  Odia Bibaha Specials',
+      W / 2,
+      1548,
+      1020,
+      {
+        weight: '600',
+        maxPx: 21,
+        minPx: 14,
+        family: '"Plus Jakarta Sans", system-ui, sans-serif',
+      },
+    );
+
+    return canvas.toDataURL('image/png');
+  };
+
+  const renderBackCardDataUrl = async (): Promise<string> => {
+    if (document.fonts?.ready) {
+      await document.fonts.ready;
+    }
+    const [heroImg, tile1, tile2, tile3, tile4] = await Promise.all([
+      loadCanvasImage('/src/assets/images/aesthetic_backside_collage_grid_1797587703674.jpg'),
+      loadCanvasImage('/src/assets/images/hero_jagannath_mandala_1797433691895.jpg'),
+      loadCanvasImage('/src/assets/images/royal_emerald_sinhasan_1797526430066.jpg'),
+      loadCanvasImage('/src/assets/images/royal_mirror_emerald_peacock_1797584797011.jpg'),
+      loadCanvasImage('/src/assets/images/royal_wedding_royal_bibaha_combo_v2_1797585300845.jpg'),
+    ]);
+
+    const W = 1200;
+    const H = 1700;
+    const canvas = document.createElement('canvas');
+    canvas.width = W;
+    canvas.height = H;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) throw new Error('Canvas unavailable');
+
+    // Warm Ivory Silk Base
+    ctx.fillStyle = '#F7F2E8';
+    ctx.fillRect(0, 0, W, H);
+
+    // Double Luxury Gold Border
+    ctx.strokeStyle = '#B99A54';
+    ctx.lineWidth = 6;
+    ctx.strokeRect(28, 28, W - 56, H - 56);
+    ctx.lineWidth = 2;
+    ctx.strokeRect(44, 44, W - 88, H - 88);
+
+    // Top Royal Forest Green Crest Header
+    const headerGrad = ctx.createLinearGradient(44, 44, 44, 246);
+    headerGrad.addColorStop(0, '#183A2B');
+    headerGrad.addColorStop(1, '#214B38');
+    ctx.fillStyle = headerGrad;
+    ctx.fillRect(44, 44, W - 88, 202);
+
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#E6C67C';
+    drawFittedText(
+      ctx,
+      `${settings.businessName.toUpperCase()}  •  ${(settings.location || 'KATAKA, ODISHA').toUpperCase()}`,
+      W / 2,
+      96,
+      1020,
+      {
+        weight: 'bold',
+        maxPx: 20,
+        minPx: 14,
+        family: '"Plus Jakarta Sans", system-ui, sans-serif',
+      },
+    );
+
+    ctx.fillStyle = '#F7F2E8';
+    drawFittedText(ctx, 'Handmade Heritage For Your Home', W / 2, 162, 1020, {
+      weight: 'bold',
+      maxPx: 54,
+      minPx: 30,
+      family: '"Cormorant Garamond", Georgia, serif',
+    });
+
+    ctx.fillStyle = '#E6C67C';
+    drawFittedText(ctx, 'ଆପଣଙ୍କ ପସନ୍ଦର ନାମ, ରଙ୍ଗ ଓ ସାଇଜ୍ ହିସାବରେ ହାତ ତିଆରି କଳା', W / 2, 214, 1020, {
+      weight: '600',
+      maxPx: 24,
+      minPx: 15,
+      family: '"Plus Jakarta Sans", system-ui, sans-serif',
+    });
+
+    // Center Hero Heritage Showcase Frame (aspect fill crop)
+    const heroX = 78;
+    const heroY = 274;
+    const heroW = W - 156;
+    const heroH = 490;
+    ctx.save();
+    drawRoundedRect(ctx, heroX, heroY, heroW, heroH, 20);
+    ctx.clip();
+    const hScale = Math.max(heroW / heroImg.width, heroH / heroImg.height);
+    const hdw = heroImg.width * hScale;
+    const hdh = heroImg.height * hScale;
+    ctx.drawImage(heroImg, heroX + (heroW - hdw) / 2, heroY + (heroH - hdh) / 2, hdw, hdh);
+    ctx.restore();
+    drawRoundedRect(ctx, heroX, heroY, heroW, heroH, 20);
+    ctx.strokeStyle = '#B99A54';
+    ctx.lineWidth = 4;
+    ctx.stroke();
+
+    // 4 Royal Signature Product Tiles Row
+    const tiles: Array<{ img: HTMLImageElement; label: string }> = [
+      { img: tile1, label: 'Jagannath Art' },
+      { img: tile2, label: 'Thakur Sinhasan' },
+      { img: tile3, label: 'Mirror Wall Decor' },
+      { img: tile4, label: 'Odia Bibaha Combo' },
+    ];
+    const tileGap = 24;
+    const tileW = (heroW - tileGap * 3) / 4;
+    const tileH = 228;
+    const tileY = 790;
+
+    tiles.forEach((tile, idx) => {
+      const tx = heroX + idx * (tileW + tileGap);
+      ctx.save();
+      drawRoundedRect(ctx, tx, tileY, tileW, tileH, 16);
+      ctx.clip();
+      const tScale = Math.max(tileW / tile.img.width, (tileH - 36) / tile.img.height);
+      const tdw = tile.img.width * tScale;
+      const tdh = tile.img.height * tScale;
+      ctx.drawImage(
+        tile.img,
+        tx + (tileW - tdw) / 2,
+        tileY + (tileH - 36 - tdh) / 2,
+        tdw,
+        tdh,
+      );
+      ctx.fillStyle = '#214B38';
+      ctx.fillRect(tx, tileY + tileH - 38, tileW, 38);
+      ctx.restore();
+
+      drawRoundedRect(ctx, tx, tileY, tileW, tileH, 16);
+      ctx.strokeStyle = '#B99A54';
+      ctx.lineWidth = 2.5;
+      ctx.stroke();
+
+      ctx.fillStyle = '#F7F2E8';
+      ctx.textAlign = 'center';
+      drawFittedText(ctx, tile.label, tx + tileW / 2, tileY + tileH - 13, tileW - 18, {
+        weight: '600',
+        maxPx: 17,
+        minPx: 12,
+        family: '"Plus Jakarta Sans", system-ui, sans-serif',
+      });
+    });
+
+    // Clean 2-Column Signature Categories Title
+    ctx.fillStyle = '#214B38';
+    ctx.textAlign = 'center';
+    drawFittedText(ctx, 'OUR SIGNATURE CREATIONS  •  ଆମର ହାତ ତିଆରି କଳା', W / 2, 1072, 1020, {
+      weight: 'bold',
+      maxPx: 27,
+      minPx: 18,
+      family: '"Cormorant Garamond", Georgia, serif',
+    });
+
+    const items: Array<{ en: string; od: string }> = [
+      { en: 'Thakur Sinhasan & Puja Stool', od: 'ଠାକୁର ସିଂହାସନ ଓ ପୂଜା ପିଢ଼ା' },
+      { en: 'Odia Manabasa Khatuli', od: 'ଓଡ଼ିଆ ମାଣବସା ଖଟୁଲି' },
+      { en: 'Jagannath, Navadurga & Mandala', od: 'ଜଗନ୍ନାଥ ଓ ନବଦୁର୍ଗା ମଣ୍ଡଳା' },
+      { en: 'Royal Lipan Mirror Wall Decor', od: 'ମିରର୍ ୱାଲ୍ ଡେକର୍' },
+      { en: 'Wedding Kula, Baunsia & Handi', od: 'ବିବାହ କୁଲା, ବାଉଁସିଆ ଓ ମଙ୍ଗନ ହାଣ୍ଡି' },
+      { en: 'Customised Gifts & Diya Stands', od: 'କଷ୍ଟମ୍ ଗିଫ୍ଟସ୍ ଓ ଦୀପ ଷ୍ଟାଣ୍ଡ' },
+    ];
+
+    const boxGapX = 24;
+    const boxGapY = 18;
+    const boxW = (heroW - boxGapX) / 2;
+    const boxH = 112;
+    const gridStartY = 1096;
+
+    items.forEach((item, idx) => {
+      const col = idx % 2;
+      const row = Math.floor(idx / 2);
+      const bx = heroX + col * (boxW + boxGapX);
+      const by = gridStartY + row * (boxH + boxGapY);
+
+      drawRoundedRect(ctx, bx, by, boxW, boxH, 14);
+      ctx.fillStyle = '#FFFFFF';
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(185, 154, 84, 0.75)';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      // Gold left accent bar inside pill
+      drawRoundedRect(ctx, bx + 12, by + 18, 6, boxH - 36, 3);
+      ctx.fillStyle = '#214B38';
+      ctx.fill();
+
+      ctx.textAlign = 'left';
+      ctx.fillStyle = '#214B38';
+      drawFittedText(ctx, item.en, bx + 30, by + 48, boxW - 46, {
+        weight: 'bold',
+        maxPx: 22,
+        minPx: 14,
+        family: '"Plus Jakarta Sans", system-ui, sans-serif',
+      });
+
+      ctx.fillStyle = '#743638';
+      drawFittedText(ctx, item.od, bx + 30, by + 84, boxW - 46, {
+        weight: '600',
+        maxPx: 20,
+        minPx: 13,
+        family: '"Plus Jakarta Sans", system-ui, sans-serif',
+      });
+    });
+
+    // Bottom Royal Green Invitation Footer Band
+    ctx.fillStyle = '#214B38';
+    ctx.fillRect(44, 1502, W - 88, 154);
+
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#E6C67C';
+    drawFittedText(
+      ctx,
+      '100% HANDMADE  •  CUSTOM NAME & SIZE AVAILABLE  •  PAN-INDIA SAFE PACKING',
+      W / 2,
+      1560,
+      1020,
+      {
+        weight: 'bold',
+        maxPx: 23,
+        minPx: 14,
+        family: '"Plus Jakarta Sans", system-ui, sans-serif',
+      },
+    );
+
+    ctx.fillStyle = '#F7F2E8';
+    drawFittedText(
+      ctx,
+      `Scan Front QR or WhatsApp +${settings.whatsappNumber}  •  ଅର୍ଡର ପାଇଁ ସ୍କାନ୍ କିମ୍ବା WhatsApp କରନ୍ତୁ`,
+      W / 2,
+      1616,
+      1020,
+      {
+        weight: '600',
+        maxPx: 23,
+        minPx: 14,
+        family: '"Plus Jakarta Sans", system-ui, sans-serif',
+      },
+    );
+
+    return canvas.toDataURL('image/png');
+  };
+
+  useEffect(() => {
+    if (activeTab !== 'qr') return;
+    let cancelled = false;
+    void (async () => {
+      try {
+        const [frontUrl, backUrl] = await Promise.all([
+          renderFrontCardDataUrl(),
+          renderBackCardDataUrl(),
+        ]);
+        if (!cancelled) {
+          setQrFrontPreviewUrl(frontUrl);
+          setQrBackPreviewUrl(backUrl);
+        }
+      } catch {
+        // Previews will still render cleanly on download button click
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [activeTab, settings.businessName, settings.tagline, settings.whatsappNumber, settings.ownerName, settings.location, settings.logoUrl]);
+
   const downloadBrandedQrFrontCard = async () => {
     setBusyAction('qr-card');
     try {
-      const loadImg = (src: string) =>
-        new Promise<HTMLImageElement>((resolve, reject) => {
-          const img = new Image();
-          img.crossOrigin = 'anonymous';
-          img.onload = () => resolve(img);
-          img.onerror = reject;
-          img.src = src;
-        });
-
-      const [logoImg, qrImg] = await Promise.all([
-        loadImg(settings.logoUrl || '/assets/twinkle-logo.png'),
-        loadImg('/api/qr'),
-      ]);
-
-      const W = 1080;
-      const H = 1480;
-      const canvas = document.createElement('canvas');
-      canvas.width = W;
-      canvas.height = H;
-      const ctx = canvas.getContext('2d');
-      if (!ctx) throw new Error('Canvas unavailable');
-
-      // Deep Royal Forest Green Background
-      ctx.fillStyle = '#214B38';
-      ctx.fillRect(0, 0, W, H);
-
-      // Gold outer decorative double borders
-      ctx.strokeStyle = '#B99A54';
-      ctx.lineWidth = 6;
-      ctx.strokeRect(36, 36, W - 72, H - 72);
-      ctx.lineWidth = 2;
-      ctx.strokeRect(52, 52, W - 104, H - 104);
-
-      // Circular cream badge + logo
-      ctx.save();
-      ctx.beginPath();
-      ctx.arc(W / 2, 165, 76, 0, Math.PI * 2);
-      ctx.fillStyle = '#F7F2E8';
-      ctx.fill();
-      ctx.lineWidth = 4;
-      ctx.strokeStyle = '#B99A54';
-      ctx.stroke();
-      ctx.clip();
-      ctx.drawImage(logoImg, W / 2 - 68, 165 - 68, 136, 136);
-      ctx.restore();
-
-      // Brand title & bilingual hook
-      ctx.textAlign = 'center';
-      ctx.fillStyle = '#F7F2E8';
-      ctx.font = 'bold 54px Georgia, serif';
-      ctx.fillText(settings.businessName.toUpperCase(), W / 2, 300);
-
-      ctx.fillStyle = '#E6C67C';
-      ctx.font = 'italic 25px Georgia, serif';
-      ctx.fillText(settings.tagline || 'Create • Decorate • Treasure Forever.', W / 2, 344);
-
-      ctx.fillStyle = '#F7F2E8';
-      ctx.font = '600 22px sans-serif';
-      ctx.fillText('ଓଡ଼ିଶାର ହାତ ତିଆରି କଳା • Authentic Odisha Handcrafted Art', W / 2, 386);
-
-      // Cream QR Card Container
-      const cardX = 210;
-      const cardY = 425;
-      const cardW = W - 420;
-      const cardH = 665;
-      ctx.fillStyle = '#F7F2E8';
-      ctx.fillRect(cardX, cardY, cardW, cardH);
-      ctx.strokeStyle = '#B99A54';
-      ctx.lineWidth = 5;
-      ctx.strokeRect(cardX, cardY, cardW, cardH);
-
-      // QR Code inside cream container
-      ctx.drawImage(qrImg, W / 2 - 245, cardY + 42, 490, 490);
-
-      ctx.fillStyle = '#214B38';
-      ctx.font = 'bold 24px sans-serif';
-      ctx.fillText('SCAN TO VIEW DESIGNS, VIDEOS & PRICES', W / 2, cardY + 585);
-      ctx.fillStyle = '#743638';
-      ctx.font = '600 21px sans-serif';
-      ctx.fillText('ସବୁ ଡିଜାଇନ୍, ଭିଡିଓ ଓ ଦାମ୍ ଦେଖିବାକୁ ସ୍କାନ୍ କରନ୍ତୁ', W / 2, cardY + 625);
-
-      // Details Footer
-      ctx.fillStyle = '#E6C67C';
-      ctx.font = 'bold 30px sans-serif';
-      ctx.fillText('https://twinkleartstudio78.onrender.com', W / 2, 1175);
-
-      ctx.fillStyle = '#F7F2E8';
-      ctx.font = '25px sans-serif';
-      ctx.fillText(`WhatsApp / Custom Orders: +${settings.whatsappNumber}`, W / 2, 1236);
-
-      ctx.fillStyle = '#E9E0D0';
-      ctx.font = '22px sans-serif';
-      ctx.fillText(
-        `${settings.ownerName} • ${settings.location || 'Kataka, Odisha, India'} • Pan-India Shipping`,
-        W / 2,
-        1296,
-      );
-      ctx.fillText(
-        'Jagannath Art • Sinhasan • Manabasa Khatuli • Mirror Decor • Odia Bibaha Specials',
-        W / 2,
-        1360,
-      );
-
-      const url = canvas.toDataURL('image/png');
+      const url = qrFrontPreviewUrl || (await renderFrontCardDataUrl());
       const a = document.createElement('a');
       a.href = url;
       a.download = 'twinkle-art-studio-qr-template-front.png';
@@ -285,99 +700,7 @@ export const OwnerDashboardPage: React.FC = () => {
   const downloadBrandedBackTemplateCard = async () => {
     setBusyAction('qr-back');
     try {
-      const loadImg = (src: string) =>
-        new Promise<HTMLImageElement>((resolve, reject) => {
-          const img = new Image();
-          img.crossOrigin = 'anonymous';
-          img.onload = () => resolve(img);
-          img.onerror = reject;
-          img.src = src;
-        });
-
-      const backHeroImg = await loadImg(
-        '/src/assets/images/aesthetic_backside_collage_grid_1797587703674.jpg',
-      );
-
-      const W = 1080;
-      const H = 1480;
-      const canvas = document.createElement('canvas');
-      canvas.width = W;
-      canvas.height = H;
-      const ctx = canvas.getContext('2d');
-      if (!ctx) throw new Error('Canvas unavailable');
-
-      // Cream & Gold Luxury Base
-      ctx.fillStyle = '#F7F2E8';
-      ctx.fillRect(0, 0, W, H);
-
-      // Gold outer double border
-      ctx.strokeStyle = '#B99A54';
-      ctx.lineWidth = 6;
-      ctx.strokeRect(28, 28, W - 56, H - 56);
-      ctx.lineWidth = 2;
-      ctx.strokeRect(42, 42, W - 84, H - 84);
-
-      // Top Royal Green Banner
-      ctx.fillStyle = '#214B38';
-      ctx.fillRect(42, 42, W - 84, 178);
-      ctx.textAlign = 'center';
-      ctx.fillStyle = '#E6C67C';
-      ctx.font = 'bold 40px Georgia, serif';
-      ctx.fillText('HANDMADE WITH DEVOTION, CUSTOMISED FOR YOU', W / 2, 118);
-      ctx.fillStyle = '#F7F2E8';
-      ctx.font = '600 25px sans-serif';
-      ctx.fillText('ଆପଣଙ୍କ ପସନ୍ଦର ନାମ, ରଙ୍ଗ ଓ ସାଇଜ୍ ହିସାବରେ ହାତ ତିଆରି କଳା', W / 2, 175);
-
-      // Aesthetic Collage Photography Centerpiece (Aspect-fill crop)
-      const imgX = 72;
-      const imgY = 248;
-      const imgW = W - 144;
-      const imgH = 740;
-      ctx.save();
-      ctx.beginPath();
-      ctx.rect(imgX, imgY, imgW, imgH);
-      ctx.clip();
-      const scale = Math.max(imgW / backHeroImg.width, imgH / backHeroImg.height);
-      const dw = backHeroImg.width * scale;
-      const dh = backHeroImg.height * scale;
-      ctx.drawImage(backHeroImg, imgX + (imgW - dw) / 2, imgY + (imgH - dh) / 2, dw, dh);
-      ctx.restore();
-      ctx.strokeStyle = '#B99A54';
-      ctx.lineWidth = 4;
-      ctx.strokeRect(imgX, imgY, imgW, imgH);
-
-      // Bilingual Creations Strip
-      ctx.fillStyle = '#214B38';
-      ctx.font = 'bold 26px sans-serif';
-      ctx.fillText('OUR SIGNATURE HANDMADE CREATIONS', W / 2, 1045);
-
-      const lines = [
-        '• Thakur Sinhasan & Puja Chowki (ଠାକୁର ସିଂହାସନ ଓ ପୂଜା ପିଢ଼ା)   • Odia Manabasa Khatuli (ମାଣବସା ଖଟୁଲି)',
-        '• Jagannath, Navadurga & Mandala (ଜଗନ୍ନାଥ ଓ ମଣ୍ଡଳା)   • Royal Mirror Wall Decor (ମିରର୍ ୱାଲ୍ ଡେକର୍)',
-        '• Odia Wedding Kula, Baunsia & Mangana Handi (ବିବାହ କୁଲା, ବାଉଁସିଆ ଓ ମଙ୍ଗନ ହାଣ୍ଡି — Custom Name!)',
-        '• Customised Gifts, Terracotta Diya Stands & Crochet (କଷ୍ଟମ୍ ଗିଫ୍ଟସ୍ ଓ ଦୀପ ଷ୍ଟାଣ୍ଡ)',
-      ];
-      ctx.fillStyle = '#36493E';
-      ctx.font = '600 19px sans-serif';
-      lines.forEach((line, i) => {
-        ctx.fillText(line, W / 2, 1100 + i * 44);
-      });
-
-      // Bottom Royal Green CTA Strip
-      ctx.fillStyle = '#214B38';
-      ctx.fillRect(42, 1295, W - 84, 143);
-      ctx.fillStyle = '#E6C67C';
-      ctx.font = 'bold 25px sans-serif';
-      ctx.fillText('100% HANDMADE • CUSTOM NAME & SIZE • PAN-INDIA SAFE PACKING', W / 2, 1352);
-      ctx.fillStyle = '#F7F2E8';
-      ctx.font = '600 23px sans-serif';
-      ctx.fillText(
-        `Scan Front QR or WhatsApp +${settings.whatsappNumber} • ଅର୍ଡର ପାଇଁ ସ୍କାନ୍ କିମ୍ବା WhatsApp କରନ୍ତୁ`,
-        W / 2,
-        1402,
-      );
-
-      const url = canvas.toDataURL('image/png');
+      const url = qrBackPreviewUrl || (await renderBackCardDataUrl());
       const a = document.createElement('a');
       a.href = url;
       a.download = 'twinkle-art-studio-qr-template-backside.png';
@@ -3586,6 +3909,76 @@ export const OwnerDashboardPage: React.FC = () => {
                   >
                     Open robots.txt
                   </a>
+                </div>
+              </div>
+            </div>
+
+            {/* Live Front & Back Bilingual Card Preview */}
+            <div className="bg-white border border-[#B99A54]/45 rounded-2xl p-6 space-y-5">
+              <div>
+                <h2 className="font-display text-2xl font-bold text-[#214B38]">
+                  Live Front &amp; Back Card Design Preview (Ready to Print)
+                </h2>
+                <p className="text-xs text-[#4A5D52] mt-1">
+                  Auto-aligned English &amp; Odia luxury cards matching your Royal Green, Cream &amp;
+                  Antique Gold website — zero cut-off text, print-ready high resolution PNG.
+                </p>
+              </div>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-start">
+                <div className="bg-[#F7F2E8]/70 border border-[#B99A54]/45 rounded-xl p-4 space-y-3 text-center">
+                  <p className="text-xs font-bold uppercase tracking-wider text-[#214B38]">
+                    Front Side — QR Scanner &amp; Brand Seal
+                  </p>
+                  <div className="max-w-xs mx-auto rounded-xl overflow-hidden border border-[#B99A54]/60 shadow-sm bg-[#214B38]">
+                    {qrFrontPreviewUrl ? (
+                      <img
+                        src={qrFrontPreviewUrl}
+                        alt="Front QR Template Card Preview"
+                        className="w-full h-auto block"
+                      />
+                    ) : (
+                      <div className="aspect-[12/17] flex items-center justify-center text-xs text-[#F7F2E8]/80 p-6">
+                        Generating high-resolution front card preview...
+                      </div>
+                    )}
+                  </div>
+                  <button
+                    type="button"
+                    disabled={busyAction === 'qr-card'}
+                    onClick={() => void downloadBrandedQrFrontCard()}
+                    className="px-4 py-2 bg-[#214B38] text-[#F7F2E8] rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 hover:bg-[#193A2B] disabled:opacity-60"
+                  >
+                    <Download className="h-3.5 w-3.5 text-[#B99A54]" />
+                    Download Front Card (PNG)
+                  </button>
+                </div>
+
+                <div className="bg-[#F7F2E8]/70 border border-[#B99A54]/45 rounded-xl p-4 space-y-3 text-center">
+                  <p className="text-xs font-bold uppercase tracking-wider text-[#743638]">
+                    Back Side — Aesthetic Creations Showcase
+                  </p>
+                  <div className="max-w-xs mx-auto rounded-xl overflow-hidden border border-[#B99A54]/60 shadow-sm bg-[#F7F2E8]">
+                    {qrBackPreviewUrl ? (
+                      <img
+                        src={qrBackPreviewUrl}
+                        alt="Backside QR Template Card Preview"
+                        className="w-full h-auto block"
+                      />
+                    ) : (
+                      <div className="aspect-[12/17] flex items-center justify-center text-xs text-[#4A5D52] p-6">
+                        Generating high-resolution backside card preview...
+                      </div>
+                    )}
+                  </div>
+                  <button
+                    type="button"
+                    disabled={busyAction === 'qr-back'}
+                    onClick={() => void downloadBrandedBackTemplateCard()}
+                    className="px-4 py-2 bg-[#743638] text-[#F7F2E8] rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 hover:bg-[#5E2A2C] disabled:opacity-60"
+                  >
+                    <Download className="h-3.5 w-3.5 text-[#E6C67C]" />
+                    Download Backside Card (PNG)
+                  </button>
                 </div>
               </div>
             </div>
