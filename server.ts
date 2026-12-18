@@ -116,21 +116,14 @@ async function verifyBearerToken(authHeader?: string): Promise<VerifiedSession> 
   }
 }
 
-function resolvePublicBaseUrl(req: express.Request): string {
-  const proto = (req.headers['x-forwarded-proto'] as string)?.split(',')[0]?.trim() || req.protocol || 'https';
-  const reqHost = (req.headers['x-forwarded-host'] as string)?.split(',')[0]?.trim() || req.get('host') || '';
+const CANONICAL_PUBLIC_URL = 'https://twinkleartstudio78.onrender.com';
 
-  if (reqHost && !reqHost.startsWith('localhost') && !reqHost.startsWith('127.0.0.1')) {
-    const publicHost = reqHost.startsWith('ais-dev-') ? reqHost.replace(/^ais-dev-/, 'ais-pre-') : reqHost;
-    return `${proto}://${publicHost}`.replace(/\/+$/, '');
+function resolvePublicBaseUrl(_req: express.Request): string {
+  const configured = process.env.CANONICAL_SITE_URL?.trim();
+  if (configured && /^https?:\/\//i.test(configured)) {
+    return configured.replace(/\/+$/, '');
   }
-
-  const envUrl = process.env.APP_URL?.trim();
-  if (envUrl && /^https?:\/\//i.test(envUrl)) {
-    return envUrl.replace('://ais-dev-', '://ais-pre-').replace(/\/+$/, '');
-  }
-
-  return `${proto}://${reqHost || 'localhost:3000'}`.replace(/\/+$/, '');
+  return CANONICAL_PUBLIC_URL;
 }
 
 function escapeXml(value: string): string {
@@ -145,6 +138,7 @@ function escapeXml(value: string): string {
 interface FirestoreFieldVal {
   stringValue?: string;
   booleanValue?: boolean;
+  integerValue?: string;
 }
 
 interface FirestoreDocument {
@@ -313,6 +307,92 @@ async function startServer() {
     }
   });
 
+  app.get('/api/video/:id', async (req, res) => {
+    const videoId = req.params.id;
+    if (!/^[a-zA-Z0-9_-]{1,128}$/.test(videoId) || !PROJECT_ID) {
+      res.status(400).send('Invalid video identifier');
+      return;
+    }
+
+    try {
+      const baseDocUrl = `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(PROJECT_ID)}/databases/${encodeURIComponent(DATABASE_ID)}/documents/videoAssets/${encodeURIComponent(videoId)}`;
+      const metaResp = await fetch(baseDocUrl);
+      if (!metaResp.ok) {
+        res.status(404).send('Video not found');
+        return;
+      }
+
+      const metaDoc = (await metaResp.json()) as FirestoreDocument;
+      const metaFields = metaDoc.fields;
+      if (!metaFields) {
+        res.status(404).send('Video not found');
+        return;
+      }
+
+      const mimeType = metaFields.mimeType?.stringValue || 'video/mp4';
+      const totalChunks = Number(metaFields.totalChunks?.integerValue || '0');
+      if (!Number.isFinite(totalChunks) || totalChunks < 1 || totalChunks > 80) {
+        res.status(404).send('Invalid video metadata');
+        return;
+      }
+
+      const chunkIndices = Array.from({ length: totalChunks }, (_, idx) => idx);
+      const chunkBuffers: Buffer[] = new Array(totalChunks);
+
+      // Fetch chunks in parallel batches of 10
+      for (let offset = 0; offset < chunkIndices.length; offset += 10) {
+        const batch = chunkIndices.slice(offset, offset + 10);
+        const batchResults = await Promise.all(
+          batch.map(async (idx) => {
+            const chunkUrl = `${baseDocUrl}/chunks/chunk_${idx}`;
+            const chunkResp = await fetch(chunkUrl);
+            if (!chunkResp.ok) return null;
+            const chunkDoc = (await chunkResp.json()) as FirestoreDocument;
+            const b64 = chunkDoc.fields?.data?.stringValue;
+            return b64 ? Buffer.from(b64, 'base64') : null;
+          }),
+        );
+        for (let i = 0; i < batch.length; i += 1) {
+          const buf = batchResults[i];
+          if (!buf) {
+            res.status(404).send('Video chunk missing');
+            return;
+          }
+          chunkBuffers[batch[i]] = buf;
+        }
+      }
+
+      const fullBuffer = Buffer.concat(chunkBuffers);
+      const totalLength = fullBuffer.length;
+      const rangeHeader = req.headers.range;
+
+      res.setHeader('Content-Type', mimeType);
+      res.setHeader('Accept-Ranges', 'bytes');
+      res.setHeader('Cache-Control', 'public, max-age=86400');
+
+      if (rangeHeader) {
+        const match = /bytes=(\d*)-(\d*)/.exec(rangeHeader);
+        if (match) {
+          const start = match[1] ? Number(match[1]) : 0;
+          const end = match[2] ? Math.min(totalLength - 1, Number(match[2])) : totalLength - 1;
+          if (start >= 0 && start <= end && start < totalLength) {
+            const sliced = fullBuffer.subarray(start, end + 1);
+            res.status(206);
+            res.setHeader('Content-Range', `bytes ${start}-${end}/${totalLength}`);
+            res.setHeader('Content-Length', String(sliced.length));
+            res.send(sliced);
+            return;
+          }
+        }
+      }
+
+      res.setHeader('Content-Length', String(totalLength));
+      res.send(fullBuffer);
+    } catch {
+      res.status(500).send('Failed to stream video');
+    }
+  });
+
   app.get('/robots.txt', (req, res) => {
     const baseUrl = resolvePublicBaseUrl(req);
     const content = [
@@ -340,12 +420,19 @@ async function startServer() {
       '/category/jagannath-art',
       '/category/mandala-art',
       '/category/wall-hanging-wall-decor',
+      '/category/mirror-art',
       '/category/puja-backdrop',
       '/category/handmade-puja-decor',
+      '/category/puja-article',
       '/category/wooden-pidha',
       '/category/diya-stand',
       '/category/handmade-wooden-decor',
       '/category/customised-gifts',
+      '/category/crochet-key-rings',
+      '/category/thakur-sinhasan',
+      '/category/wooden-puja-stool',
+      '/category/manabasa-khatuli',
+      '/category/odia-wedding-rituals',
       '/category/other-handmade-art-crafts',
       '/design-your-own',
       '/reviews',

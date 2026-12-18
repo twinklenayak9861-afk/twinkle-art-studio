@@ -37,6 +37,7 @@ import {
   Sparkles,
   Star,
   Trash2,
+  Video,
   X,
 } from 'lucide-react';
 import { useStudio } from '../context/StudioContext';
@@ -45,10 +46,11 @@ import {
   DEFAULT_SITE_SETTINGS,
   formatInr,
   getCategoryCoverImage,
+  INITIAL_PRODUCTS,
   LEGACY_CATEGORY_IDS,
 } from '../data/studioDefaults';
 import { db, handleFirestoreError, OperationType } from '../lib/firebase';
-import { uploadStudioImage } from '../lib/imageUtils';
+import { parseYouTubeEmbedUrl, uploadStudioImage, uploadStudioVideo } from '../lib/imageUtils';
 import type {
   AvailabilityStatus,
   Category,
@@ -208,6 +210,10 @@ export const OwnerDashboardPage: React.FC = () => {
   const [prodExtraCategoryIds, setProdExtraCategoryIds] = useState<string[]>([]);
   const [prodSubCategory, setProdSubCategory] = useState('');
   const [prodImages, setProdImages] = useState<string[]>([]);
+  const [prodVideos, setProdVideos] = useState<string[]>([]);
+  const [videoLinkInput, setVideoLinkInput] = useState('');
+  const [uploadingVideo, setUploadingVideo] = useState(false);
+  const [videoUploadProgress, setVideoUploadProgress] = useState(0);
   const [prodVariants, setProdVariants] = useState<ProductVariant[]>([
     { size: '12 Inches', price: 1800 },
   ]);
@@ -221,6 +227,8 @@ export const OwnerDashboardPage: React.FC = () => {
   const [prodPrepDays, setProdPrepDays] = useState(10);
   const [prodSearch, setProdSearch] = useState('');
   const [uploadingPhoto, setUploadingPhoto] = useState(false);
+  const [quickCatProductId, setQuickCatProductId] = useState<string | null>(null);
+  const [quickCatSelection, setQuickCatSelection] = useState<string[]>([]);
 
   // Category Form State
   const [catName, setCatName] = useState('');
@@ -272,6 +280,9 @@ export const OwnerDashboardPage: React.FC = () => {
     setProdExtraCategoryIds([]);
     setProdSubCategory(firstValidCat?.subCategories?.[0] || '');
     setProdImages([]);
+    setProdVideos([]);
+    setVideoLinkInput('');
+    setVideoUploadProgress(0);
     setProdVariants([{ size: '12 Inches', price: 639 }]);
     setProdColors('Custom Colour');
     setProdAvailability('made_to_order');
@@ -297,6 +308,9 @@ export const OwnerDashboardPage: React.FC = () => {
     const matched = categories.find((c) => c.id === p.categoryId);
     setProdSubCategory(p.subCategory || matched?.subCategories?.[0] || '');
     setProdImages(p.images || []);
+    setProdVideos(p.videos || []);
+    setVideoLinkInput('');
+    setVideoUploadProgress(0);
     setProdVariants(p.variants?.length ? p.variants : [{ size: 'Standard', price: p.basePrice }]);
     setProdColors((p.colorOptions || []).join(', '));
     setProdAvailability(p.availability);
@@ -366,6 +380,45 @@ export const OwnerDashboardPage: React.FC = () => {
     }
   };
 
+  const handleProductVideoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (prodVideos.length >= 4) {
+      notify('Maximum 4 videos per product reached.', 'error');
+      e.target.value = '';
+      return;
+    }
+    setUploadingVideo(true);
+    setVideoUploadProgress(0);
+    try {
+      const res = await uploadStudioVideo(file, (pct) => setVideoUploadProgress(pct));
+      setProdVideos((prev) => [...prev, res.url].slice(0, 4));
+      notify('Video uploaded! Click Save Product to publish it.');
+    } catch (err) {
+      notify(extractReadableError(err, 'Video upload failed.'), 'error');
+    } finally {
+      setUploadingVideo(false);
+      setVideoUploadProgress(0);
+      e.target.value = '';
+    }
+  };
+
+  const handleAddVideoLink = () => {
+    const cleaned = videoLinkInput.trim();
+    if (!cleaned) return;
+    if (!/^https?:\/\//i.test(cleaned) && !cleaned.startsWith('/api/video/')) {
+      notify('Enter a valid https:// video or YouTube link.', 'error');
+      return;
+    }
+    if (prodVideos.length >= 4) {
+      notify('Maximum 4 videos per product reached.', 'error');
+      return;
+    }
+    setProdVideos((prev) => [...prev, cleaned.slice(0, 480)].slice(0, 4));
+    setVideoLinkInput('');
+    notify('Video link added! Click Save Product to publish.');
+  };
+
   const saveProductInternal = async (addAnotherAfter = false) => {
     const cleanName = prodName.trim().slice(0, 140);
     const cleanDesc = prodDesc.trim().slice(0, 4000);
@@ -425,6 +478,7 @@ export const OwnerDashboardPage: React.FC = () => {
         additionalCategoryIds: cleanExtras,
         subCategory: cleanSub,
         images: prodImages.slice(0, 8),
+        videos: prodVideos.slice(0, 4),
         variants: validVariants.slice(0, 10),
         colorOptions: parsedColors,
         basePrice: minPrice,
@@ -514,6 +568,27 @@ export const OwnerDashboardPage: React.FC = () => {
     } catch (err) {
       console.error('Move product order error:', err);
       notify(`Reorder failed: ${extractReadableError(err, 'Permission error.')}`, 'error');
+    }
+  };
+
+  const handleSaveQuickCategories = async (product: Product) => {
+    const cleanExtras = quickCatSelection
+      .filter((cid) => cid && cid !== product.categoryId)
+      .slice(0, 15);
+    setBusyAction(`cats-${product.id}`);
+    try {
+      await updateDoc(doc(db, 'products', product.id), {
+        additionalCategoryIds: cleanExtras,
+        updatedAt: serverTimestamp(),
+      });
+      await refreshCatalog();
+      setQuickCatProductId(null);
+      notify(`Updated categories for "${product.name}".`);
+    } catch (err) {
+      console.error('Save quick categories error:', err);
+      notify(`Category update failed: ${extractReadableError(err, 'Permission error.')}`, 'error');
+    } finally {
+      setBusyAction(null);
     }
   };
 
@@ -978,13 +1053,27 @@ export const OwnerDashboardPage: React.FC = () => {
 
         {(!hasFirestoreCatalog ||
           allProductsForOwner.length === 0 ||
+          allProductsForOwner.length < INITIAL_PRODUCTS.length ||
           categories.some((c) => LEGACY_CATEGORY_IDS.includes(c.id)) ||
           categories.some((c) => !c.imageUrl) ||
+          categories.some((c) => c.imageUrl?.includes('cat_manabasa_khatuli_1797525351952')) ||
           !categories.some((c) => c.id === 'mirror-art') ||
+          !categories.some((c) => c.id === 'puja-article') ||
           !categories.some((c) => c.id === 'crochet-key-rings') ||
           !categories.some((c) => c.id === 'thakur-sinhasan') ||
           !categories.some((c) => c.id === 'wooden-puja-stool') ||
           !categories.some((c) => c.id === 'manabasa-khatuli') ||
+          !categories.some((c) => c.id === 'odia-wedding-rituals') ||
+          categories.some(
+            (c) =>
+              c.id === 'odia-wedding-rituals' &&
+              c.imageUrl?.includes('WhatsApp_Image_2026-12-18'),
+          ) ||
+          categories.some(
+            (c) =>
+              c.id === 'other-handmade-art-crafts' &&
+              c.imageUrl?.includes('WhatsApp_Image_2026-12-17_at_21.48.01_05a859d4'),
+          ) ||
           settings.location.toLowerCase().includes('cuttack') ||
           settings.logoUrl !== DEFAULT_SITE_SETTINGS.logoUrl) && (
           <div className="bg-white border-2 border-[#B99A54] rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -1139,6 +1228,28 @@ export const OwnerDashboardPage: React.FC = () => {
                 >
                   Edit Banner &amp; About Me
                 </button>
+                <button
+                  type="button"
+                  disabled={busyAction === 'sync-cats'}
+                  onClick={async () => {
+                    setBusyAction('sync-cats');
+                    try {
+                      await syncBrandingAndCategories();
+                      notify('All categories, royal photos & studio details synced live!');
+                    } catch (err) {
+                      notify(
+                        `Sync failed: ${extractReadableError(err, 'Permission or network error.')}`,
+                        'error',
+                      );
+                    } finally {
+                      setBusyAction(null);
+                    }
+                  }}
+                  className="px-4 py-2 bg-[#B99A54] text-[#1A3B2C] rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 hover:bg-[#C9AA64] disabled:opacity-60"
+                >
+                  <Sparkles className="h-3.5 w-3.5" />
+                  {busyAction === 'sync-cats' ? 'Syncing...' : 'Sync Everything Live'}
+                </button>
               </div>
             </div>
           </div>
@@ -1217,10 +1328,18 @@ export const OwnerDashboardPage: React.FC = () => {
                         ))}
                     </select>
                   </div>
-                  <div className="sm:col-span-2">
-                    <label className="block text-xs font-semibold text-[#214B38] mb-1.5">
-                      Also Show in Additional Categories (optional — select multiple)
-                    </label>
+                  <div className="sm:col-span-2 p-3.5 bg-[#F7F2E8]/60 border border-[#B99A54]/45 rounded-xl space-y-2">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <label className="block text-xs font-semibold text-[#214B38]">
+                        Multiple Categories (Also show this product in extra categories)
+                      </label>
+                      <span className="text-[11px] font-semibold text-[#743638] tabular-nums">
+                        Visible in {1 + prodExtraCategoryIds.filter((id) => id !== prodCategoryId).length}{' '}
+                        {1 + prodExtraCategoryIds.filter((id) => id !== prodCategoryId).length === 1
+                          ? 'category'
+                          : 'categories'}
+                      </span>
+                    </div>
                     <div className="flex flex-wrap gap-2">
                       {categories
                         .filter((c) => c.slug !== 'all-products' && c.id !== prodCategoryId)
@@ -1232,7 +1351,7 @@ export const OwnerDashboardPage: React.FC = () => {
                               className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border text-xs cursor-pointer transition-colors ${
                                 checked
                                   ? 'bg-[#214B38] text-[#F7F2E8] border-[#214B38] font-medium'
-                                  : 'bg-[#F7F2E8]/60 text-[#214B38] border-[#B99A54]/45 hover:border-[#214B38]'
+                                  : 'bg-white text-[#214B38] border-[#B99A54]/45 hover:border-[#214B38]'
                               }`}
                             >
                               <input
@@ -1247,6 +1366,7 @@ export const OwnerDashboardPage: React.FC = () => {
                                 }
                                 className="sr-only"
                               />
+                              {checked && <Check className="h-3.5 w-3.5 shrink-0 text-[#B99A54]" />}
                               <span>{c.name}</span>
                             </label>
                           );
@@ -1362,6 +1482,99 @@ export const OwnerDashboardPage: React.FC = () => {
                       </label>
                     )}
                   </div>
+                </div>
+
+                {/* Product Videos Upload or Link */}
+                <div className="space-y-2.5 p-3.5 bg-[#F7F2E8]/60 border border-[#B99A54]/45 rounded-xl">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <label className="block text-xs font-semibold text-[#214B38]">
+                      Product Videos (Upload MP4/MOV/WebM up to 15 MB or Paste YouTube / Video Link — max 4)
+                    </label>
+                    <span className="text-[11px] font-semibold text-[#743638] tabular-nums">
+                      {prodVideos.length} / 4 videos
+                    </span>
+                  </div>
+
+                  {prodVideos.length > 0 && (
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      {prodVideos.map((vidUrl, idx) => {
+                        const ytEmbed = parseYouTubeEmbedUrl(vidUrl);
+                        return (
+                          <div
+                            key={`${vidUrl}-${idx}`}
+                            className="bg-white border border-[#B99A54]/50 rounded-lg p-2 space-y-2"
+                          >
+                            {ytEmbed ? (
+                              <div className="aspect-video rounded overflow-hidden bg-black">
+                                <iframe
+                                  src={ytEmbed}
+                                  title={`Preview video ${idx + 1}`}
+                                  className="w-full h-full"
+                                  allowFullScreen
+                                />
+                              </div>
+                            ) : (
+                              <video
+                                src={vidUrl}
+                                controls
+                                preload="metadata"
+                                className="w-full max-h-40 rounded bg-black"
+                              />
+                            )}
+                            <div className="flex items-center justify-between gap-2 text-[11px]">
+                              <span className="text-[#4A5D52] truncate">Video {idx + 1}</span>
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setProdVideos((prev) => prev.filter((_, i) => i !== idx))
+                                }
+                                className="text-[#743638] font-semibold hover:underline shrink-0"
+                              >
+                                Remove Video
+                              </button>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+
+                  {prodVideos.length < 4 && (
+                    <div className="flex flex-col sm:flex-row gap-2 items-stretch sm:items-center">
+                      <label className="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-lg border-2 border-dashed border-[#B99A54] bg-white text-xs font-semibold text-[#214B38] cursor-pointer hover:bg-[#E9E0D0] shrink-0">
+                        <Video className="h-4 w-4 text-[#743638]" />
+                        <span>
+                          {uploadingVideo
+                            ? `Uploading Video ${videoUploadProgress}%...`
+                            : 'Upload Video from Phone / PC'}
+                        </span>
+                        <input
+                          type="file"
+                          accept="video/mp4,video/webm,video/quicktime,video/*"
+                          disabled={uploadingVideo}
+                          onChange={(e) => void handleProductVideoUpload(e)}
+                          className="hidden"
+                        />
+                      </label>
+
+                      <div className="flex-1 flex gap-2">
+                        <input
+                          type="url"
+                          value={videoLinkInput}
+                          onChange={(e) => setVideoLinkInput(e.target.value)}
+                          placeholder="Or paste YouTube / Shorts / Video link..."
+                          className="flex-1 px-3 py-2 text-xs bg-white border border-[#B99A54]/50 rounded-lg"
+                        />
+                        <button
+                          type="button"
+                          onClick={handleAddVideoLink}
+                          className="px-3 py-2 bg-[#214B38] text-[#F7F2E8] rounded-lg text-xs font-semibold whitespace-nowrap"
+                        >
+                          + Add Link
+                        </button>
+                      </div>
+                    </div>
+                  )}
                 </div>
 
                 {/* Sizes & Prices */}
@@ -1582,8 +1795,8 @@ export const OwnerDashboardPage: React.FC = () => {
 
             <div className="space-y-3">
               {filteredOwnerProducts.map((p) => (
+                <React.Fragment key={p.id}>
                 <div
-                  key={p.id}
                   className="bg-white border border-[#B99A54]/45 rounded-xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
                 >
                   <div className="flex items-center gap-3.5">
@@ -1620,6 +1833,7 @@ export const OwnerDashboardPage: React.FC = () => {
                         {p.colorOptions && p.colorOptions.length > 0
                           ? ` · Colours: ${p.colorOptions.slice(0, 3).join(', ')}${p.colorOptions.length > 3 ? '...' : ''}`
                           : ''}
+                        {p.videos && p.videos.length > 0 ? ` · ${p.videos.length} Video(s)` : ''}
                         {p.images.length === 0 ? ' · Tap Edit to add real photo' : ''}
                       </p>
                     </div>
@@ -1706,6 +1920,24 @@ export const OwnerDashboardPage: React.FC = () => {
                     </button>
                     <button
                       type="button"
+                      onClick={() => {
+                        if (quickCatProductId === p.id) {
+                          setQuickCatProductId(null);
+                        } else {
+                          setQuickCatProductId(p.id);
+                          setQuickCatSelection(p.additionalCategoryIds || []);
+                        }
+                      }}
+                      className={`px-2.5 py-1.5 text-xs border rounded transition-colors ${
+                        quickCatProductId === p.id
+                          ? 'bg-[#743638] text-[#F7F2E8] border-[#743638] font-semibold'
+                          : 'border-[#B99A54]/50 text-[#214B38] hover:bg-[#F7F2E8]'
+                      }`}
+                    >
+                      Categories ({1 + (p.additionalCategoryIds?.length || 0)})
+                    </button>
+                    <button
+                      type="button"
                       onClick={() => openEditProductForm(p)}
                       className="px-3 py-1.5 text-xs font-semibold bg-[#214B38] text-[#F7F2E8] rounded"
                     >
@@ -1721,6 +1953,66 @@ export const OwnerDashboardPage: React.FC = () => {
                     </button>
                   </div>
                 </div>
+
+                {quickCatProductId === p.id && (
+                  <div className="bg-[#F7F2E8] border border-[#B99A54] rounded-xl p-4 space-y-3 -mt-1">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <p className="text-xs font-semibold text-[#214B38]">
+                        Primary: <span className="text-[#743638]">{p.categoryName}</span> · Tick additional categories where this item should also appear:
+                      </p>
+                      <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          disabled={busyAction === `cats-${p.id}`}
+                          onClick={() => void handleSaveQuickCategories(p)}
+                          className="px-3 py-1.5 bg-[#214B38] text-[#F7F2E8] rounded-lg text-xs font-semibold hover:bg-[#193A2B] disabled:opacity-60"
+                        >
+                          {busyAction === `cats-${p.id}` ? 'Saving...' : 'Save Categories'}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setQuickCatProductId(null)}
+                          className="px-2.5 py-1.5 text-xs text-[#4A5D52] border border-[#B99A54]/50 rounded-lg bg-white"
+                        >
+                          Close
+                        </button>
+                      </div>
+                    </div>
+                    <div className="flex flex-wrap gap-2">
+                      {categories
+                        .filter((c) => c.slug !== 'all-products' && c.id !== p.categoryId)
+                        .map((c) => {
+                          const checked = quickCatSelection.includes(c.id);
+                          return (
+                            <label
+                              key={c.id}
+                              className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border text-xs cursor-pointer transition-colors ${
+                                checked
+                                  ? 'bg-[#214B38] text-[#F7F2E8] border-[#214B38] font-medium'
+                                  : 'bg-white text-[#214B38] border-[#B99A54]/45 hover:border-[#214B38]'
+                              }`}
+                            >
+                              <input
+                                type="checkbox"
+                                checked={checked}
+                                onChange={(e) =>
+                                  setQuickCatSelection((prev) =>
+                                    e.target.checked
+                                      ? [...prev, c.id]
+                                      : prev.filter((id) => id !== c.id),
+                                  )
+                                }
+                                className="sr-only"
+                              />
+                              {checked && <Check className="h-3.5 w-3.5 shrink-0 text-[#B99A54]" />}
+                              <span>{c.name}</span>
+                            </label>
+                          );
+                        })}
+                    </div>
+                  </div>
+                )}
+              </React.Fragment>
               ))}
             </div>
           </div>
@@ -2972,15 +3264,32 @@ export const OwnerDashboardPage: React.FC = () => {
                 </p>
                 <div className="space-y-2 text-xs text-[#214B38]">
                   <p>
-                    1. Publish your app live using the Publish button in AI Studio to get your final
-                    public Cloud Run URL.
+                    <strong>Locked Public Store URL:</strong>{' '}
+                    <code className="bg-[#F7F2E8] px-1.5 py-0.5 rounded font-semibold">
+                      https://twinkleartstudio78.onrender.com
+                    </code>
                   </p>
                   <p>
-                    2. Visit <strong>search.google.com/search-console</strong> and add your live
-                    public URL property.
+                    1. Visit <strong>search.google.com/search-console</strong> and select{' '}
+                    <strong>Add Property → URL prefix</strong>.
                   </p>
                   <p>
-                    3. Submit your sitemap URL: <code>{window.location.origin}/sitemap.xml</code>
+                    2. Enter exact URL:{' '}
+                    <code className="bg-[#F7F2E8] px-1.5 py-0.5 rounded font-semibold">
+                      https://twinkleartstudio78.onrender.com
+                    </code>
+                  </p>
+                  <p>
+                    3. Open <strong>Sitemaps</strong> in Search Console and submit:{' '}
+                    <code className="bg-[#F7F2E8] px-1.5 py-0.5 rounded font-semibold">
+                      https://twinkleartstudio78.onrender.com/sitemap.xml
+                    </code>
+                  </p>
+                  <p>
+                    4. Your <code>robots.txt</code> is ready at{' '}
+                    <code className="bg-[#F7F2E8] px-1.5 py-0.5 rounded font-semibold">
+                      https://twinkleartstudio78.onrender.com/robots.txt
+                    </code>
                   </p>
                 </div>
                 <div className="flex flex-wrap gap-3 pt-2 text-xs">

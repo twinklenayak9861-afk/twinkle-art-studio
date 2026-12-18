@@ -46,6 +46,7 @@
         "additionalCategoryIds": { "type": "array", "description": "Up to 15 additional category IDs where this product appears" },
         "subCategory": { "type": "string", "maxLength": 100 },
         "images": { "type": "array", "description": "0 to 8 image URLs" },
+        "videos": { "type": "array", "description": "0 to 4 product video URLs or /api/video IDs" },
         "variants": { "type": "array", "description": "Up to 10 size and price variants" },
         "colorOptions": { "type": "array", "description": "Up to 20 colour options" },
         "basePrice": { "type": "number" },
@@ -255,6 +256,34 @@
         "createdAt": { "type": "string", "format": "date-time" }
       },
       "required": ["id", "dataUrl", "mimeType", "fileName", "uploadedBy", "scope", "createdAt"]
+    },
+    "VideoAsset": {
+      "title": "VideoAsset",
+      "description": "Metadata for a product showcase video uploaded by the studio owner.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "mimeType": { "type": "string", "enum": ["video/mp4", "video/webm", "video/quicktime"] },
+        "fileName": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "totalChunks": { "type": "number" },
+        "totalBytes": { "type": "number" },
+        "uploadedBy": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "scope": { "type": "string", "enum": ["product"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "mimeType", "fileName", "totalChunks", "totalBytes", "uploadedBy", "scope", "createdAt"]
+    },
+    "VideoChunk": {
+      "title": "VideoChunk",
+      "description": "Base64-encoded binary chunk belonging to a VideoAsset.",
+      "type": "object",
+      "properties": {
+        "index": { "type": "number" },
+        "data": { "type": "string", "minLength": 4, "maxLength": 400000 },
+        "uploadedBy": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["index", "data", "uploadedBy", "createdAt"]
     }
   },
   "firestore": {
@@ -297,6 +326,14 @@
     "/mediaAssets/{mediaId}": {
       "schema": { "$ref": "#/entities/MediaAsset" },
       "description": "Compressed uploaded images for products, branding, and custom order references."
+    },
+    "/videoAssets/{videoId}": {
+      "schema": { "$ref": "#/entities/VideoAsset" },
+      "description": "Owner-uploaded product showcase video headers."
+    },
+    "/videoAssets/{videoId}/chunks/{chunkId}": {
+      "schema": { "$ref": "#/entities/VideoChunk" },
+      "description": "Chunked video payloads for streaming product videos."
     }
   }
 }

@@ -61,7 +61,7 @@ export const HomePage: React.FC = () => {
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-stretch">
             <div className="lg:col-span-6 flex flex-col justify-center space-y-5 py-2">
               <p className="text-xs font-semibold uppercase tracking-widest text-[#743638]">
-                {settings.tagline} · {settings.location}
+                {settings.location}
               </p>
               <h1
                 className="font-display text-4xl sm:text-5xl lg:text-[54px] font-bold text-[#214B38] leading-[1.08]"

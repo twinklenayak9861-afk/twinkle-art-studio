@@ -55,7 +55,7 @@ export const Navbar: React.FC = () => {
   return (
     <div className="sticky top-0 z-40">
       {!bannerDismissed && settings.announcementText && (
-        <div className="bg-[#214B38] text-[#F7F2E8] text-xs py-2 px-4 flex items-center justify-center relative">
+        <div className="bg-[#163628] text-[#F7F2E8] text-xs py-2 px-4 flex items-center justify-center relative border-b border-[#B99A54]/30">
           <p className="text-center truncate max-w-[90%] font-medium tracking-wide">
             {settings.announcementText}
           </p>
@@ -70,15 +70,15 @@ export const Navbar: React.FC = () => {
         </div>
       )}
 
-      <header className="bg-[#F7F2E8]/95 backdrop-blur-md border-b border-[#B99A54]/35">
-        <div className="max-w-7xl mx-auto px-3 sm:px-5 h-16 flex items-center justify-between gap-2 sm:gap-3 lg:gap-4">
+      <header className="bg-[#214B38] text-[#F7F2E8] border-b border-[#B99A54]/50 shadow-sm">
+        <div className="max-w-7xl mx-auto px-3 sm:px-5 h-[72px] flex items-center justify-between gap-2 sm:gap-3 lg:gap-4">
           {/* Zone 1: Brand Title */}
           <div className="flex items-center gap-2 sm:gap-2.5 min-w-0 shrink-0">
             <button
               type="button"
               onClick={() => setMobileOpen((v) => !v)}
               aria-label="Toggle navigation menu"
-              className="lg:hidden p-1.5 -ml-1 text-[#214B38] hover:bg-[#E9E0D0]/60 rounded-lg transition-colors shrink-0"
+              className="lg:hidden p-1.5 -ml-1 text-[#F7F2E8] hover:bg-white/10 rounded-lg transition-colors shrink-0"
             >
               {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
             </button>
@@ -89,12 +89,14 @@ export const Navbar: React.FC = () => {
                 e.preventDefault();
                 navigate('/');
               }}
-              className="focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#214B38] rounded-md min-w-0"
+              className="focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B99A54] rounded-md min-w-0"
             >
               <BrandLogo
                 variant="header"
+                tone="dark"
                 customLogoUrl={settings.logoUrl}
                 businessName={settings.businessName}
+                tagline={settings.tagline}
               />
             </a>
           </div>
@@ -102,7 +104,7 @@ export const Navbar: React.FC = () => {
           {/* Zone 2: Concise Single-Line Navigation Links */}
           <nav
             aria-label="Primary navigation"
-            className="hidden lg:flex items-center gap-4 xl:gap-6 text-[13px] xl:text-sm font-medium text-[#214B38] min-w-0"
+            className="hidden lg:flex items-center gap-4 xl:gap-6 text-[13px] xl:text-sm font-medium text-[#F7F2E8] min-w-0"
           >
             {navItems.map((item) => {
               const active =
@@ -119,8 +121,8 @@ export const Navbar: React.FC = () => {
                   }}
                   className={`whitespace-nowrap shrink-0 py-1 border-b-2 transition-colors ${
                     active
-                      ? 'border-[#743638] text-[#743638] font-semibold'
-                      : 'border-transparent hover:border-[#B99A54] hover:text-[#743638]'
+                      ? 'border-[#B99A54] text-[#E6C67C] font-semibold'
+                      : 'border-transparent text-[#F7F2E8]/95 hover:border-[#B99A54]/70 hover:text-[#E6C67C]'
                   }`}
                 >
                   {item.label}
@@ -135,7 +137,7 @@ export const Navbar: React.FC = () => {
               type="button"
               onClick={() => setSearchOpen((v) => !v)}
               aria-label="Search artworks"
-              className="p-2 text-[#214B38] hover:bg-[#E9E0D0]/70 rounded-lg transition-colors"
+              className="p-2 text-[#F7F2E8] hover:bg-white/10 rounded-lg transition-colors"
             >
               <Search className="h-4 w-4 sm:h-5 sm:w-5" />
             </button>
@@ -144,11 +146,11 @@ export const Navbar: React.FC = () => {
               type="button"
               onClick={() => setIsCartOpen(true)}
               aria-label="Open enquiry basket"
-              className="relative p-2 text-[#214B38] hover:bg-[#E9E0D0]/70 rounded-lg transition-colors"
+              className="relative p-2 text-[#F7F2E8] hover:bg-white/10 rounded-lg transition-colors"
             >
               <ShoppingBag className="h-4 w-4 sm:h-5 sm:w-5" />
               {cartCount > 0 && (
-                <span className="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] px-1 rounded-full bg-[#743638] text-[#F7F2E8] text-[11px] font-semibold flex items-center justify-center tabular-nums">
+                <span className="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] px-1 rounded-full bg-[#B99A54] text-[#163628] text-[11px] font-bold flex items-center justify-center tabular-nums">
                   {cartCount}
                 </span>
               )}
@@ -158,9 +160,9 @@ export const Navbar: React.FC = () => {
               <button
                 type="button"
                 onClick={() => navigate('/owner')}
-                className="hidden sm:inline-flex items-center gap-1.5 px-2.5 xl:px-3 py-1.5 text-xs font-semibold bg-[#214B38] text-[#F7F2E8] rounded-lg hover:bg-[#193A2B] transition-colors whitespace-nowrap shrink-0"
+                className="hidden sm:inline-flex items-center gap-1.5 px-2.5 xl:px-3 py-1.5 text-xs font-semibold bg-[#B99A54] text-[#163628] rounded-lg hover:bg-[#C9AA64] transition-colors whitespace-nowrap shrink-0"
               >
-                <ShieldCheck className="h-3.5 w-3.5 text-[#B99A54]" />
+                <ShieldCheck className="h-3.5 w-3.5 text-[#163628]" />
                 Owner Studio
               </button>
             ) : (
@@ -168,9 +170,9 @@ export const Navbar: React.FC = () => {
                 type="button"
                 onClick={() => navigate('/account')}
                 aria-label="Customer account"
-                className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium text-[#214B38] border border-[#B99A54]/60 rounded-lg hover:bg-[#E9E0D0]/60 transition-colors whitespace-nowrap shrink-0"
+                className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium text-[#F7F2E8] border border-[#B99A54]/75 rounded-lg hover:bg-white/10 transition-colors whitespace-nowrap shrink-0"
               >
-                <UserIcon className="h-4 w-4" />
+                <UserIcon className="h-4 w-4 text-[#E6C67C]" />
                 <span className="hidden sm:inline">
                   {firebaseUser ? 'Account' : 'Sign In'}
                 </span>
@@ -181,9 +183,9 @@ export const Navbar: React.FC = () => {
               href={whatsappDirectUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="hidden xl:inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold bg-[#214B38] text-[#F7F2E8] rounded-lg hover:bg-[#193A2B] transition-colors whitespace-nowrap shrink-0"
+              className="hidden xl:inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold bg-[#B99A54] text-[#163628] rounded-lg hover:bg-[#C9AA64] transition-colors whitespace-nowrap shrink-0"
             >
-              <MessageCircle className="h-4 w-4 text-[#B99A54]" />
+              <MessageCircle className="h-4 w-4 text-[#163628]" />
               WhatsApp
             </a>
           </div>

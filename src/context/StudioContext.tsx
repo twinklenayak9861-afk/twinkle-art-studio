@@ -43,6 +43,7 @@ import type {
 } from '../types/studio';
 
 const CART_STORAGE_KEY = 'twinkle_art_basket_v1';
+export const CANONICAL_SITE_URL = 'https://twinkleartstudio78.onrender.com';
 
 interface StudioContextValue {
   currentPath: string;
@@ -72,8 +73,14 @@ interface StudioContextValue {
   isCartOpen: boolean;
   setIsCartOpen: (open: boolean) => void;
   addToCart: (item: CartItem) => void;
-  updateCartQty: (productId: string, size: string, color: string | undefined, quantity: number) => void;
-  removeFromCart: (productId: string, size: string, color?: string) => void;
+  updateCartQty: (
+    productId: string,
+    size: string,
+    color: string | undefined,
+    quantity: number,
+    customNote?: string,
+  ) => void;
+  removeFromCart: (productId: string, size: string, color?: string, customNote?: string) => void;
   clearCart: () => void;
   searchQuery: string;
   setSearchQuery: (q: string) => void;
@@ -125,21 +132,20 @@ function hydrateProduct(raw: Product): Product {
     raw.images.some((img) => img.startsWith('/api/media/') || img.startsWith('data:'));
   const hasRealAssetImage =
     Array.isArray(raw.images) && raw.images.some((img) => img.startsWith('/assets/aistudio/'));
+  const hasOutdatedManabasaImg =
+    Array.isArray(raw.images) &&
+    raw.images.some((img) => img.includes('cat_manabasa_khatuli_1797525351952'));
 
   const resolvedImages =
     hasUserUploadedImage || hasRealAssetImage
       ? raw.images
-      : starter.images.length > 0
+      : !raw.images || raw.images.length === 0 || hasOutdatedManabasaImg
         ? starter.images
         : raw.images;
 
-  const mergedExtras = Array.from(
-    new Set([
-      ...(raw.additionalCategoryIds || []),
-      ...(starter.additionalCategoryIds || []),
-      starter.categoryId,
-    ]),
-  ).filter((cid) => cid !== raw.categoryId);
+  const resolvedExtras = Array.isArray(raw.additionalCategoryIds)
+    ? raw.additionalCategoryIds.filter((cid) => cid !== raw.categoryId)
+    : (starter.additionalCategoryIds || []).filter((cid) => cid !== raw.categoryId);
 
   const shouldUseStarterPricing =
     raw.id === 'prod-handmade-crochet-key-ring' && raw.basePrice === 199;
@@ -147,7 +153,7 @@ function hydrateProduct(raw: Product): Product {
   return {
     ...raw,
     images: resolvedImages,
-    additionalCategoryIds: mergedExtras,
+    additionalCategoryIds: resolvedExtras,
     ...(shouldUseStarterPricing
       ? {
           variants: starter.variants,
@@ -172,7 +178,21 @@ function hydrateProductList(dbList: Product[]): Product[] {
 }
 
 function hydrateCategories(dbList: Category[]): Category[] {
-  const byId = new Map(dbList.map((c) => [c.id, c]));
+  const byId = new Map<string, Category>();
+  for (const c of dbList) {
+    const starterCat = INITIAL_CATEGORIES.find((sc) => sc.id === c.id);
+    if (
+      starterCat?.imageUrl &&
+      (!c.imageUrl ||
+        c.imageUrl.includes('cat_manabasa_khatuli_1797525351952') ||
+        (c.id === 'other-handmade-art-crafts' &&
+          c.imageUrl.includes('WhatsApp_Image_2026-12-17_at_21.48.01_05a859d4')))
+    ) {
+      byId.set(c.id, { ...c, imageUrl: starterCat.imageUrl });
+    } else {
+      byId.set(c.id, c);
+    }
+  }
   for (const starterCat of INITIAL_CATEGORIES) {
     if (!byId.has(starterCat.id)) {
       byId.set(starterCat.id, starterCat);
@@ -261,7 +281,7 @@ export const StudioProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       canonical.rel = 'canonical';
       document.head.appendChild(canonical);
     }
-    canonical.href = `${window.location.origin}${currentPath}`;
+    canonical.href = `${CANONICAL_SITE_URL}${currentPath === '/' ? '/' : currentPath}`;
   }, [currentPath]);
 
   const syncUserProfile = useCallback(async (user: User) => {
@@ -628,6 +648,7 @@ export const StudioProvider: React.FC<{ children: React.ReactNode }> = ({ childr
           slug: prod.slug,
           description: prod.description,
           images: keepCustomImages ? current.images : prod.images,
+          videos: Array.isArray(current.videos) ? current.videos : prod.videos || [],
           additionalCategoryIds: prod.additionalCategoryIds || [],
           subCategory: prod.subCategory || '',
           variants: prod.variants,
@@ -635,6 +656,7 @@ export const StudioProvider: React.FC<{ children: React.ReactNode }> = ({ childr
           basePrice: prod.basePrice,
           categoryId: prod.categoryId,
           categoryName: prod.categoryName,
+          displayOrder: prod.displayOrder,
           updatedAt: serverTimestamp(),
         });
       } else {
@@ -673,7 +695,8 @@ export const StudioProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         (i) =>
           i.productId === item.productId &&
           i.size === item.size &&
-          (i.color || '') === (item.color || ''),
+          (i.color || '') === (item.color || '') &&
+          (i.customNote || '') === (item.customNote || ''),
       );
       if (idx >= 0) {
         const next = [...prev];
@@ -686,7 +709,13 @@ export const StudioProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   }, []);
 
   const updateCartQty = useCallback(
-    (productId: string, size: string, color: string | undefined, quantity: number) => {
+    (
+      productId: string,
+      size: string,
+      color: string | undefined,
+      quantity: number,
+      customNote?: string,
+    ) => {
       setCart((prev) =>
         quantity <= 0
           ? prev.filter(
@@ -694,13 +723,15 @@ export const StudioProvider: React.FC<{ children: React.ReactNode }> = ({ childr
                 !(
                   i.productId === productId &&
                   i.size === size &&
-                  (i.color || '') === (color || '')
+                  (i.color || '') === (color || '') &&
+                  (i.customNote || '') === (customNote || '')
                 ),
             )
           : prev.map((i) =>
               i.productId === productId &&
               i.size === size &&
-              (i.color || '') === (color || '')
+              (i.color || '') === (color || '') &&
+              (i.customNote || '') === (customNote || '')
                 ? { ...i, quantity }
                 : i,
             ),
@@ -709,18 +740,22 @@ export const StudioProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     [],
   );
 
-  const removeFromCart = useCallback((productId: string, size: string, color?: string) => {
-    setCart((prev) =>
-      prev.filter(
-        (i) =>
-          !(
-            i.productId === productId &&
-            i.size === size &&
-            (i.color || '') === (color || '')
-          ),
-      ),
-    );
-  }, []);
+  const removeFromCart = useCallback(
+    (productId: string, size: string, color?: string, customNote?: string) => {
+      setCart((prev) =>
+        prev.filter(
+          (i) =>
+            !(
+              i.productId === productId &&
+              i.size === size &&
+              (i.color || '') === (color || '') &&
+              (i.customNote || '') === (customNote || '')
+            ),
+        ),
+      );
+    },
+    [],
+  );
 
   const clearCart = useCallback(() => {
     setCart([]);

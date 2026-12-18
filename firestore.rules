@@ -90,7 +90,7 @@ service cloud.firestore {
         ]) &&
         data.keys().hasOnly([
           'id', 'name', 'slug', 'description', 'categoryId', 'categoryName',
-          'additionalCategoryIds', 'subCategory', 'images', 'variants', 'colorOptions', 'basePrice', 'availability',
+          'additionalCategoryIds', 'subCategory', 'images', 'videos', 'variants', 'colorOptions', 'basePrice', 'availability',
           'isPublished', 'isFeatured', 'isBestSeller', 'isNewArrival',
           'displayOrder', 'preparationDays', 'createdAt', 'updatedAt'
         ]) &&
@@ -109,6 +109,11 @@ service cloud.firestore {
         (!('subCategory' in data) || (data.subCategory is string && data.subCategory.size() <= 100)) &&
         data.images is list && data.images.size() <= 8 &&
         (data.images.size() == 0 || (data.images[0] is string && data.images[0].size() >= 1 && data.images[0].size() <= 500)) &&
+        (!('videos' in data) || (
+          data.videos is list &&
+          data.videos.size() <= 4 &&
+          (data.videos.size() == 0 || (data.videos[0] is string && data.videos[0].size() >= 1 && data.videos[0].size() <= 500))
+        )) &&
         data.variants is list && data.variants.size() >= 1 && data.variants.size() <= 10 &&
         data.variants[0] is map &&
         (!('colorOptions' in data) || (
@@ -302,6 +307,29 @@ service cloud.firestore {
         data.fileName is string && data.fileName.size() >= 1 && data.fileName.size() <= 160 &&
         data.uploadedBy is string && isValidId(data.uploadedBy) &&
         data.scope in ['product', 'branding', 'custom_order'] &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidVideoAsset(data, videoId) {
+      return data.keys().hasAll(['id', 'mimeType', 'fileName', 'totalChunks', 'totalBytes', 'uploadedBy', 'scope', 'createdAt']) &&
+        data.keys().hasOnly(['id', 'mimeType', 'fileName', 'totalChunks', 'totalBytes', 'uploadedBy', 'scope', 'createdAt']) &&
+        data.id == videoId &&
+        isValidId(data.id) &&
+        data.mimeType in ['video/mp4', 'video/webm', 'video/quicktime'] &&
+        data.fileName is string && data.fileName.size() >= 1 && data.fileName.size() <= 160 &&
+        data.totalChunks is number && data.totalChunks >= 1 && data.totalChunks <= 80 &&
+        data.totalBytes is number && data.totalBytes >= 1 && data.totalBytes <= 16000000 &&
+        data.uploadedBy is string && isValidId(data.uploadedBy) &&
+        data.scope == 'product' &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidVideoChunk(data) {
+      return data.keys().hasAll(['index', 'data', 'uploadedBy', 'createdAt']) &&
+        data.keys().hasOnly(['index', 'data', 'uploadedBy', 'createdAt']) &&
+        data.index is number && data.index >= 0 && data.index <= 80 &&
+        data.data is string && data.data.size() >= 4 && data.data.size() <= 400000 &&
+        data.uploadedBy is string && isValidId(data.uploadedBy) &&
         data.createdAt is timestamp;
     }
 
@@ -510,6 +538,33 @@ service cloud.firestore {
         (isAdmin() || incoming().scope == 'custom_order');
       allow update: if false;
       allow delete: if isValidId(mediaId) && isAdmin();
+    }
+
+    // Owner-Uploaded Product Video Assets & Chunks
+    match /videoAssets/{videoId} {
+      allow get: if isValidId(videoId);
+      allow list: if isAdmin();
+      allow create: if isValidId(videoId) &&
+        isAdmin() &&
+        isValidVideoAsset(incoming(), videoId) &&
+        incoming().uploadedBy == request.auth.uid &&
+        incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isValidId(videoId) && isAdmin();
+
+      match /chunks/{chunkId} {
+        allow get: if isValidId(videoId) && isValidId(chunkId);
+        allow list: if isAdmin();
+        allow create: if isValidId(videoId) &&
+          isValidId(chunkId) &&
+          isAdmin() &&
+          isValidVideoChunk(incoming()) &&
+          incoming().uploadedBy == request.auth.uid &&
+          incoming().createdAt == request.time &&
+          get(/databases/$(database)/documents/videoAssets/$(videoId)).data.uploadedBy == request.auth.uid;
+        allow update: if false;
+        allow delete: if isValidId(videoId) && isValidId(chunkId) && isAdmin();
+      }
     }
   }
 }

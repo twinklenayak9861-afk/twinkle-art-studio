@@ -17,9 +17,13 @@ export const BrandLogo: React.FC<BrandLogoProps> = ({
   tagline = 'Create • Decorate • Treasure Forever',
   className = '',
 }) => {
-  const textColor = tone === 'dark' ? '#F7F2E8' : '#214B38';
-  const subTextColor = tone === 'dark' ? '#E9E0D0' : '#743638';
+  const textColor = tone === 'dark' ? '#F7F2E8' : '#14532D';
+  const subTextColor = tone === 'dark' ? '#E6C67C' : '#166534';
   const resolvedLogoUrl = customLogoUrl || '/assets/twinkle-logo.png';
+  const logoBadgeClass =
+    tone === 'dark'
+      ? 'bg-[#F7F2E8] p-0.5 ring-2 ring-[#B99A54]/80 shadow-sm'
+      : '';
 
   if (variant === 'seal') {
     return (
@@ -28,16 +32,16 @@ export const BrandLogo: React.FC<BrandLogoProps> = ({
           src={resolvedLogoUrl}
           alt={businessName}
           referrerPolicy="no-referrer"
-          className="h-20 w-20 sm:h-24 sm:w-24 rounded-full object-contain shrink-0 drop-shadow-sm"
+          className={`h-20 w-20 sm:h-24 sm:w-24 rounded-full object-contain shrink-0 drop-shadow-sm ${logoBadgeClass}`}
         />
         <div className="leading-snug min-w-0">
           <span
-            className="font-display block font-bold tracking-wide text-lg sm:text-xl"
+            className="font-display block font-bold tracking-wide text-xl sm:text-2xl"
             style={{ color: textColor }}
           >
             {businessName}
           </span>
-          <span className="block text-xs italic mt-0.5" style={{ color: subTextColor }}>
+          <span className="block text-xs italic font-medium mt-0.5" style={{ color: subTextColor }}>
             {tagline}
           </span>
         </div>
@@ -46,24 +50,30 @@ export const BrandLogo: React.FC<BrandLogoProps> = ({
   }
 
   return (
-    <div className={`inline-flex items-center gap-2 sm:gap-2.5 min-w-0 ${className}`}>
+    <div className={`inline-flex items-center gap-2.5 sm:gap-3 min-w-0 ${className}`}>
       <img
         src={resolvedLogoUrl}
         alt={businessName}
         referrerPolicy="no-referrer"
-        className={
+        className={`${
           variant === 'monogram'
             ? 'h-16 w-16 rounded-full object-contain shrink-0'
-            : 'h-8 w-8 sm:h-9 sm:w-9 xl:h-10 xl:w-10 rounded-full object-contain shrink-0'
-        }
+            : 'h-10 w-10 sm:h-11 sm:w-11 xl:h-12 xl:w-12 rounded-full object-contain shrink-0'
+        } ${logoBadgeClass}`}
       />
       {variant !== 'monogram' && (
         <div className="leading-tight min-w-0">
           <span
-            className="font-display block font-bold tracking-wide text-sm sm:text-base xl:text-lg whitespace-nowrap"
+            className="font-display block font-bold tracking-wide text-lg sm:text-xl xl:text-2xl leading-none whitespace-nowrap"
             style={{ color: textColor }}
           >
             {businessName}
+          </span>
+          <span
+            className="block text-[10px] sm:text-[11px] italic font-semibold tracking-wide mt-0.5 truncate"
+            style={{ color: subTextColor }}
+          >
+            {tagline}
           </span>
         </div>
       )}

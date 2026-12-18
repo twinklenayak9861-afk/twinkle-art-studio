@@ -11,9 +11,11 @@ import {
   ShoppingBag,
   Star,
   Truck,
+  Video,
 } from 'lucide-react';
-import { useStudio } from '../context/StudioContext';
+import { CANONICAL_SITE_URL, useStudio } from '../context/StudioContext';
 import { buildWhatsAppUrl, formatInr, getColorSwatchHex } from '../data/studioDefaults';
+import { parseYouTubeEmbedUrl } from '../lib/imageUtils';
 import type { Product } from '../types/studio';
 import { ProductCard } from './ProductCard';
 
@@ -28,6 +30,7 @@ export const ProductDetailView: React.FC<ProductDetailViewProps> = ({ slug }) =>
   const [activeImageIdx, setActiveImageIdx] = useState(0);
   const [selectedVariantIdx, setSelectedVariantIdx] = useState(0);
   const [selectedColorIdx, setSelectedColorIdx] = useState(0);
+  const [customNote, setCustomNote] = useState('');
   const [quantity, setQuantity] = useState(1);
   const [imgError, setImgError] = useState(false);
 
@@ -35,6 +38,7 @@ export const ProductDetailView: React.FC<ProductDetailViewProps> = ({ slug }) =>
     setActiveImageIdx(0);
     setSelectedVariantIdx(0);
     setSelectedColorIdx(0);
+    setCustomNote('');
     setQuantity(1);
     setImgError(false);
     if (product) {
@@ -74,15 +78,23 @@ export const ProductDetailView: React.FC<ProductDetailViewProps> = ({ slug }) =>
   );
 
   const totalLinePrice = unitPrice * quantity;
-  const productUrl = `${window.location.origin}/product/${product.slug}`;
+  const productUrl = `${CANONICAL_SITE_URL}/product/${product.slug}`;
   const customerName = firebaseUser?.displayName || '';
+  const supportsCustomText =
+    product.categoryId === 'odia-wedding-rituals' ||
+    product.categoryId === 'customised-gifts' ||
+    (product.additionalCategoryIds || []).includes('odia-wedding-rituals') ||
+    (product.additionalCategoryIds || []).includes('customised-gifts') ||
+    variant.size.toLowerCase().includes('custom');
+  const trimmedCustomNote = customNote.trim();
   const whatsappMessage = [
     `Hello ${settings.ownerName} (${settings.businessName}),`,
     customerName ? `Customer Name: ${customerName}` : '',
     `I would like to order this handmade artwork:`,
     `• Product: ${product.name}`,
-    `• Selected Size: ${variant.size}`,
+    `• Selected Size / Option: ${variant.size}`,
     selectedColor ? `• Selected Colour: ${selectedColor}` : '',
+    trimmedCustomNote ? `• Custom Name / Date: ${trimmedCustomNote}` : '',
     `• Unit Price: ${formatInr(unitPrice)}`,
     `• Quantity: ${quantity}`,
     `• Estimated Total: ${formatInr(totalLinePrice)}`,
@@ -165,6 +177,47 @@ export const ProductDetailView: React.FC<ProductDetailViewProps> = ({ slug }) =>
                   />
                 </button>
               ))}
+            </div>
+          )}
+
+          {product.videos && product.videos.length > 0 && (
+            <div className="space-y-3 pt-2">
+              <p className="text-xs font-semibold uppercase tracking-wider text-[#214B38] flex items-center gap-1.5">
+                <Video className="h-4 w-4 text-[#743638]" />
+                Artwork Video Showcase
+              </p>
+              <div className="space-y-3">
+                {product.videos.map((vidUrl, idx) => {
+                  const ytEmbed = parseYouTubeEmbedUrl(vidUrl);
+                  return ytEmbed ? (
+                    <div
+                      key={`${vidUrl}-${idx}`}
+                      className="aspect-video rounded-xl overflow-hidden border border-[#B99A54]/40 bg-black"
+                    >
+                      <iframe
+                        src={ytEmbed}
+                        title={`${product.name} video ${idx + 1}`}
+                        className="w-full h-full"
+                        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                        allowFullScreen
+                      />
+                    </div>
+                  ) : (
+                    <div
+                      key={`${vidUrl}-${idx}`}
+                      className="rounded-xl overflow-hidden border border-[#B99A54]/40 bg-black"
+                    >
+                      <video
+                        src={vidUrl}
+                        controls
+                        playsInline
+                        preload="metadata"
+                        className="w-full max-h-[360px] object-contain mx-auto"
+                      />
+                    </div>
+                  );
+                })}
+              </div>
             </div>
           )}
         </div>
@@ -264,6 +317,30 @@ export const ProductDetailView: React.FC<ProductDetailViewProps> = ({ slug }) =>
             </div>
           )}
 
+          {/* Optional Custom Name / Wedding Date Box */}
+          {supportsCustomText && (
+            <div>
+              <label
+                htmlFor="custom-name-date-input"
+                className="block text-xs font-semibold uppercase tracking-wider text-[#214B38] mb-2"
+              >
+                Custom Couple Name &amp; Date (Optional)
+              </label>
+              <input
+                id="custom-name-date-input"
+                type="text"
+                maxLength={120}
+                value={customNote}
+                onChange={(e) => setCustomNote(e.target.value)}
+                placeholder="e.g. Mama ❤️ Kahna · 23.03.2026 (Leave blank for Simple Normal design)"
+                className="w-full px-3.5 py-2.5 text-sm bg-[#F7F2E8] border border-[#B99A54]/60 rounded-lg text-[#214B38] placeholder:text-[#4A5D52]/70 focus:outline-none focus:border-[#214B38]"
+              />
+              <p className="mt-1.5 text-[11px] text-[#4A5D52]">
+                Choose a Custom Name variant &amp; type Odia/English names here, or keep blank for traditional ready design.
+              </p>
+            </div>
+          )}
+
           {/* Quantity */}
           <div className="flex items-center gap-4">
             <span className="text-xs font-semibold uppercase tracking-wider text-[#214B38]">
@@ -315,6 +392,7 @@ export const ProductDetailView: React.FC<ProductDetailViewProps> = ({ slug }) =>
                     image: product.images[0] || '',
                     size: variant.size,
                     ...(selectedColor ? { color: selectedColor } : {}),
+                    ...(trimmedCustomNote ? { customNote: trimmedCustomNote } : {}),
                     price: unitPrice,
                     quantity,
                   })

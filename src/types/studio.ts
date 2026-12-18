@@ -26,6 +26,7 @@ export interface Product {
   additionalCategoryIds?: string[];
   subCategory?: string;
   images: string[];
+  videos?: string[];
   variants: ProductVariant[];
   colorOptions?: string[];
   basePrice: number;
@@ -57,6 +58,7 @@ export interface OrderItem {
   productName: string;
   size: string;
   color?: string;
+  customNote?: string;
   price: number;
   quantity: number;
   image: string;
@@ -183,6 +185,7 @@ export interface CartItem {
   image: string;
   size: string;
   color?: string;
+  customNote?: string;
   price: number;
   quantity: number;
 }
