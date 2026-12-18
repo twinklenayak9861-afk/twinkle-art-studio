@@ -222,7 +222,7 @@ export const OwnerDashboardPage: React.FC = () => {
     ]);
 
     const W = 1200;
-    const H = 1700;
+    const H = 1820;
     const canvas = document.createElement('canvas');
     canvas.width = W;
     canvas.height = H;
@@ -231,24 +231,24 @@ export const OwnerDashboardPage: React.FC = () => {
 
     // Deep Satin Royal Forest Green Background
     const grad = ctx.createLinearGradient(0, 0, 0, H);
-    grad.addColorStop(0, '#183A2B');
+    grad.addColorStop(0, '#173729');
     grad.addColorStop(0.5, '#214B38');
-    grad.addColorStop(1, '#163527');
+    grad.addColorStop(1, '#153225');
     ctx.fillStyle = grad;
     ctx.fillRect(0, 0, W, H);
 
     // Double Luxury Gold Border + Corner Diamonds
     ctx.strokeStyle = '#B99A54';
     ctx.lineWidth = 6;
-    ctx.strokeRect(36, 36, W - 72, H - 72);
+    ctx.strokeRect(32, 32, W - 64, H - 64);
     ctx.lineWidth = 2;
-    ctx.strokeRect(54, 54, W - 108, H - 108);
+    ctx.strokeRect(48, 48, W - 96, H - 96);
 
     const corners: Array<[number, number]> = [
-      [54, 54],
-      [W - 54, 54],
-      [54, H - 54],
-      [W - 54, H - 54],
+      [48, 48],
+      [W - 48, 48],
+      [48, H - 48],
+      [W - 48, H - 48],
     ];
     ctx.fillStyle = '#E6C67C';
     for (const [cx, cy] of corners) {
@@ -264,22 +264,22 @@ export const OwnerDashboardPage: React.FC = () => {
     // Studio Circular Seal Logo
     ctx.save();
     ctx.beginPath();
-    ctx.arc(W / 2, 165, 82, 0, Math.PI * 2);
+    ctx.arc(W / 2, 134, 68, 0, Math.PI * 2);
     ctx.fillStyle = '#F7F2E8';
     ctx.fill();
-    ctx.lineWidth = 5;
+    ctx.lineWidth = 4;
     ctx.strokeStyle = '#B99A54';
     ctx.stroke();
     ctx.clip();
-    ctx.drawImage(logoImg, W / 2 - 74, 165 - 74, 148, 148);
+    ctx.drawImage(logoImg, W / 2 - 61, 134 - 61, 122, 122);
     ctx.restore();
 
     ctx.textAlign = 'center';
     ctx.fillStyle = '#F7F2E8';
-    drawFittedText(ctx, settings.businessName.toUpperCase(), W / 2, 316, 1020, {
+    drawFittedText(ctx, settings.businessName.toUpperCase(), W / 2, 260, 1020, {
       weight: 'bold',
-      maxPx: 64,
-      minPx: 36,
+      maxPx: 58,
+      minPx: 34,
       family: '"Cormorant Garamond", Georgia, serif',
     });
 
@@ -288,135 +288,202 @@ export const OwnerDashboardPage: React.FC = () => {
       ctx,
       settings.tagline || 'Create • Decorate • Treasure Forever.',
       W / 2,
-      366,
+      302,
       980,
       {
         style: 'italic',
         weight: '600',
-        maxPx: 30,
-        minPx: 18,
+        maxPx: 27,
+        minPx: 17,
         family: '"Cormorant Garamond", Georgia, serif',
       },
     );
+    ctx.fillStyle = '#E9E0D0';
+    drawFittedText(ctx, 'ସୃଷ୍ଟି  •  ସଜ୍ଜା  •  ଚିରସ୍ମରଣୀୟ ହାତ ତିଆରି ଉପହାର', W / 2, 336, 980, {
+      weight: '600',
+      maxPx: 20,
+      minPx: 14,
+      family: '"Plus Jakarta Sans", system-ui, sans-serif',
+    });
 
-    // Subtle Gold Divider Line
-    ctx.strokeStyle = 'rgba(230, 198, 124, 0.55)';
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.moveTo(300, 396);
-    ctx.lineTo(W - 300, 396);
-    ctx.stroke();
-
+    // Heritage Hook (English + Odia directly beneath)
     ctx.fillStyle = '#F7F2E8';
-    drawFittedText(
-      ctx,
-      'ଓଡ଼ିଶାର ହାତ ତିଆରି କଳା  •  HANDCRAFTED ODISHA HERITAGE',
-      W / 2,
-      442,
-      1000,
-      {
-        weight: '600',
-        maxPx: 25,
-        minPx: 16,
-        family: '"Plus Jakarta Sans", system-ui, sans-serif',
-      },
-    );
+    drawFittedText(ctx, 'AUTHENTIC HANDCRAFTED ODISHA HERITAGE', W / 2, 384, 980, {
+      weight: 'bold',
+      maxPx: 22,
+      minPx: 14,
+      family: '"Plus Jakarta Sans", system-ui, sans-serif',
+    });
+    ctx.fillStyle = '#E6C67C';
+    drawFittedText(ctx, 'ଓଡ଼ିଶାର ହାତ ତିଆରି ପରମ୍ପରାଗତ କଳାକୃତି', W / 2, 416, 980, {
+      weight: '600',
+      maxPx: 21,
+      minPx: 14,
+      family: '"Plus Jakarta Sans", system-ui, sans-serif',
+    });
 
     // Rounded Cream Jewel QR Card Box
-    const cardX = 210;
-    const cardY = 486;
-    const cardW = W - 420;
-    const cardH = 740;
+    const cardX = 250;
+    const cardY = 442;
+    const cardW = W - 500;
+    const cardH = 540;
     ctx.save();
     ctx.shadowColor = 'rgba(0, 0, 0, 0.28)';
-    ctx.shadowBlur = 28;
-    ctx.shadowOffsetY = 12;
-    drawRoundedRect(ctx, cardX, cardY, cardW, cardH, 28);
+    ctx.shadowBlur = 24;
+    ctx.shadowOffsetY = 10;
+    drawRoundedRect(ctx, cardX, cardY, cardW, cardH, 26);
     ctx.fillStyle = '#F7F2E8';
     ctx.fill();
     ctx.restore();
 
-    drawRoundedRect(ctx, cardX + 12, cardY + 12, cardW - 24, cardH - 24, 20);
+    drawRoundedRect(ctx, cardX + 10, cardY + 10, cardW - 20, cardH - 20, 18);
     ctx.strokeStyle = '#B99A54';
     ctx.lineWidth = 3;
     ctx.stroke();
 
-    // Scannable QR Code
-    ctx.drawImage(qrImg, W / 2 - 265, cardY + 52, 530, 530);
+    // Crisp Scannable QR Code
+    ctx.drawImage(qrImg, W / 2 - 205, cardY + 28, 410, 410);
 
     ctx.fillStyle = '#214B38';
-    drawFittedText(ctx, 'SCAN TO EXPLORE DESIGNS, VIDEOS & PRICES', W / 2, cardY + 638, cardW - 72, {
+    drawFittedText(ctx, 'SCAN TO VIEW ALL DESIGNS & PRICES', W / 2, cardY + 476, cardW - 56, {
       weight: 'bold',
-      maxPx: 25,
-      minPx: 16,
+      maxPx: 22,
+      minPx: 14,
       family: '"Plus Jakarta Sans", system-ui, sans-serif',
     });
-
     ctx.fillStyle = '#743638';
-    drawFittedText(ctx, 'ସବୁ ଡିଜାଇନ୍, ଭିଡିଓ ଓ ଦାମ୍ ଦେଖିବାକୁ ସ୍କାନ୍ କରନ୍ତୁ', W / 2, cardY + 686, cardW - 72, {
+    drawFittedText(ctx, 'ସବୁ ଡିଜାଇନ୍, ଭିଡିଓ ଓ ଦାମ୍ ଦେଖିବାକୁ ସ୍କାନ୍ କରନ୍ତୁ', W / 2, cardY + 512, cardW - 56, {
       weight: '600',
-      maxPx: 23,
-      minPx: 15,
+      maxPx: 20,
+      minPx: 13,
       family: '"Plus Jakarta Sans", system-ui, sans-serif',
     });
 
-    // Website Pill Badge
-    drawRoundedRect(ctx, 240, 1278, W - 480, 74, 37);
-    ctx.fillStyle = 'rgba(185, 154, 84, 0.16)';
+    // Product Categories Section on Front Poster
+    ctx.fillStyle = '#E6C67C';
+    drawFittedText(ctx, 'OUR PRODUCT CATEGORIES', W / 2, 1028, 980, {
+      weight: 'bold',
+      maxPx: 26,
+      minPx: 16,
+      family: '"Cormorant Garamond", Georgia, serif',
+    });
+    ctx.fillStyle = '#F7F2E8';
+    drawFittedText(ctx, 'ଆମର ପ୍ରଡକ୍ଟ କ୍ୟାଟେଗୋରୀ ସମୂହ', W / 2, 1058, 980, {
+      weight: '600',
+      maxPx: 20,
+      minPx: 14,
+      family: '"Plus Jakarta Sans", system-ui, sans-serif',
+    });
+
+    const frontCats: Array<{ en: string; od: string }> = [
+      { en: 'Jagannath & Mandala Art', od: 'ଜଗନ୍ନାଥ ଓ ମଣ୍ଡଳା ଆର୍ଟ' },
+      { en: 'Wall Decor Mirror & Hanging', od: 'ମିରର୍ ଓ ୱାଲ୍ ହ୍ୟାଙ୍ଗିଙ୍ଗ୍ ଡେକର୍' },
+      { en: 'Thakur Sinhasan & Puja Stool', od: 'ଠାକୁର ସିଂହାସନ ଓ ପୂଜା ଚୌକି' },
+      { en: 'Odia Manabasa Khatuli', od: 'ଓଡ଼ିଆ ମାଣବସା ଖଟୁଲି' },
+      { en: 'Puja Backdrop, Decor & Article', od: 'ପୂଜା ବ୍ୟାକଡ୍ରପ୍ ଓ ପୂଜା ସାମଗ୍ରୀ' },
+      { en: 'Wooden Pidha & Diya Stand', od: 'କାଠ ପିଢ଼ା ଓ ଦୀପ ଷ୍ଟାଣ୍ଡ' },
+      { en: 'Wedding Kula, Baunsia & Handi', od: 'ବିବାହ କୁଲା, ବାଉଁସିଆ ଓ ମଙ୍ଗନ ହାଣ୍ଡି' },
+      { en: 'Custom Gifts, Crochet & Crafts', od: 'କଷ୍ଟମ୍ ଗିଫ୍ଟସ୍, କ୍ରୋଚେଟ୍ ଓ କ୍ରାଫ୍ଟ' },
+    ];
+
+    const gridX = 82;
+    const gridW = W - 164;
+    const gapX = 24;
+    const gapY = 16;
+    const boxW = (gridW - gapX) / 2;
+    const boxH = 98;
+    const startY = 1084;
+
+    frontCats.forEach((cat, idx) => {
+      const col = idx % 2;
+      const row = Math.floor(idx / 2);
+      const bx = gridX + col * (boxW + gapX);
+      const by = startY + row * (boxH + gapY);
+
+      drawRoundedRect(ctx, bx, by, boxW, boxH, 14);
+      ctx.fillStyle = 'rgba(247, 242, 232, 0.08)';
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(185, 154, 84, 0.72)';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      drawRoundedRect(ctx, bx + 12, by + 18, 5, boxH - 36, 2.5);
+      ctx.fillStyle = '#E6C67C';
+      ctx.fill();
+
+      ctx.textAlign = 'left';
+      ctx.fillStyle = '#F7F2E8';
+      drawFittedText(ctx, cat.en, bx + 28, by + 43, boxW - 44, {
+        weight: 'bold',
+        maxPx: 22,
+        minPx: 14,
+        family: '"Plus Jakarta Sans", system-ui, sans-serif',
+      });
+      ctx.fillStyle = '#E6C67C';
+      drawFittedText(ctx, cat.od, bx + 28, by + 76, boxW - 44, {
+        weight: '600',
+        maxPx: 19,
+        minPx: 13,
+        family: '"Plus Jakarta Sans", system-ui, sans-serif',
+      });
+    });
+
+    // Website Pill Badge + Bilingual Contact Footer
+    ctx.textAlign = 'center';
+    drawRoundedRect(ctx, 240, 1564, W - 480, 62, 31);
+    ctx.fillStyle = 'rgba(185, 154, 84, 0.18)';
     ctx.fill();
     ctx.strokeStyle = '#B99A54';
-    ctx.lineWidth = 2.5;
+    ctx.lineWidth = 2;
     ctx.stroke();
 
     ctx.fillStyle = '#E6C67C';
-    drawFittedText(ctx, 'https://twinkleartstudio78.onrender.com', W / 2, 1325, W - 520, {
+    drawFittedText(ctx, 'https://twinkleartstudio78.onrender.com', W / 2, 1604, W - 520, {
       weight: 'bold',
-      maxPx: 30,
-      minPx: 18,
+      maxPx: 27,
+      minPx: 16,
       family: '"Plus Jakarta Sans", system-ui, sans-serif',
     });
 
     ctx.fillStyle = '#F7F2E8';
     drawFittedText(
       ctx,
-      `WhatsApp / Custom Orders: +${settings.whatsappNumber}   •   ${settings.ownerName}`,
+      `WhatsApp & Custom Orders: +${settings.whatsappNumber}  •  ${settings.location || 'Kataka, Odisha'}`,
       W / 2,
-      1422,
+      1666,
       1020,
       {
         weight: '600',
-        maxPx: 26,
-        minPx: 16,
-        family: '"Plus Jakarta Sans", system-ui, sans-serif',
-      },
-    );
-
-    ctx.fillStyle = '#E9E0D0';
-    drawFittedText(
-      ctx,
-      `${settings.location || 'Kataka, Odisha, India'}   •   100% Handmade   •   Pan-India Safe Shipping`,
-      W / 2,
-      1480,
-      1020,
-      {
-        weight: '500',
         maxPx: 23,
         minPx: 15,
         family: '"Plus Jakarta Sans", system-ui, sans-serif',
       },
     );
-
     ctx.fillStyle = '#E6C67C';
     drawFittedText(
       ctx,
-      'Jagannath Art  •  Sinhasan  •  Manabasa Khatuli  •  Mirror Decor  •  Odia Bibaha Specials',
+      'ଅର୍ଡର ଓ କଷ୍ଟମାଇଜ୍ ପାଇଁ WhatsApp କରନ୍ତୁ  •  ସାରା ଭାରତରେ ସୁରକ୍ଷିତ ଡେଲିଭରୀ',
       W / 2,
-      1548,
+      1704,
       1020,
       {
         weight: '600',
         maxPx: 21,
         minPx: 14,
+        family: '"Plus Jakarta Sans", system-ui, sans-serif',
+      },
+    );
+    ctx.fillStyle = '#E9E0D0';
+    drawFittedText(
+      ctx,
+      `Crafted by ${settings.ownerName}  •  100% Handmade Heritage`,
+      W / 2,
+      1746,
+      1020,
+      {
+        weight: '500',
+        maxPx: 19,
+        minPx: 13,
         family: '"Plus Jakarta Sans", system-ui, sans-serif',
       },
     );
@@ -428,16 +495,15 @@ export const OwnerDashboardPage: React.FC = () => {
     if (document.fonts?.ready) {
       await document.fonts.ready;
     }
-    const [heroImg, tile1, tile2, tile3, tile4] = await Promise.all([
+    const [tile1, tile2, tile3, tile4] = await Promise.all([
       loadCanvasImage('/src/assets/images/aesthetic_backside_collage_grid_1797587703674.jpg'),
-      loadCanvasImage('/src/assets/images/hero_jagannath_mandala_1797433691895.jpg'),
       loadCanvasImage('/src/assets/images/royal_emerald_sinhasan_1797526430066.jpg'),
       loadCanvasImage('/src/assets/images/royal_mirror_emerald_peacock_1797584797011.jpg'),
       loadCanvasImage('/src/assets/images/royal_wedding_royal_bibaha_combo_v2_1797585300845.jpg'),
     ]);
 
     const W = 1200;
-    const H = 1700;
+    const H = 1820;
     const canvas = document.createElement('canvas');
     canvas.width = W;
     canvas.height = H;
@@ -455,92 +521,77 @@ export const OwnerDashboardPage: React.FC = () => {
     ctx.lineWidth = 2;
     ctx.strokeRect(44, 44, W - 88, H - 88);
 
-    // Top Royal Forest Green Crest Header
+    // Top Royal Forest Green Header (Every English line paired with Odia right below)
     const headerGrad = ctx.createLinearGradient(44, 44, 44, 246);
-    headerGrad.addColorStop(0, '#183A2B');
+    headerGrad.addColorStop(0, '#173729');
     headerGrad.addColorStop(1, '#214B38');
     ctx.fillStyle = headerGrad;
-    ctx.fillRect(44, 44, W - 88, 202);
+    ctx.fillRect(44, 44, W - 88, 212);
 
     ctx.textAlign = 'center';
     ctx.fillStyle = '#E6C67C';
     drawFittedText(
       ctx,
-      `${settings.businessName.toUpperCase()}  •  ${(settings.location || 'KATAKA, ODISHA').toUpperCase()}`,
+      `${settings.businessName.toUpperCase()}  •  COMPLETE HANDMADE CATALOG`,
       W / 2,
-      96,
+      86,
       1020,
       {
         weight: 'bold',
-        maxPx: 20,
-        minPx: 14,
+        maxPx: 19,
+        minPx: 13,
         family: '"Plus Jakarta Sans", system-ui, sans-serif',
       },
     );
-
-    ctx.fillStyle = '#F7F2E8';
-    drawFittedText(ctx, 'Handmade Heritage For Your Home', W / 2, 162, 1020, {
-      weight: 'bold',
-      maxPx: 54,
-      minPx: 30,
-      family: '"Cormorant Garamond", Georgia, serif',
-    });
-
-    ctx.fillStyle = '#E6C67C';
-    drawFittedText(ctx, 'ଆପଣଙ୍କ ପସନ୍ଦର ନାମ, ରଙ୍ଗ ଓ ସାଇଜ୍ ହିସାବରେ ହାତ ତିଆରି କଳା', W / 2, 214, 1020, {
+    ctx.fillStyle = '#E9E0D0';
+    drawFittedText(ctx, 'ଟୁଇଙ୍କଲ୍ ଆର୍ଟ ଷ୍ଟୁଡିଓ  •  ସମ୍ପୂର୍ଣ୍ଣ ହାତ ତିଆରି କଳା ତାଲିକା', W / 2, 114, 1020, {
       weight: '600',
-      maxPx: 24,
-      minPx: 15,
+      maxPx: 17,
+      minPx: 12,
       family: '"Plus Jakarta Sans", system-ui, sans-serif',
     });
 
-    // Center Hero Heritage Showcase Frame (aspect fill crop)
-    const heroX = 78;
-    const heroY = 274;
-    const heroW = W - 156;
-    const heroH = 490;
-    ctx.save();
-    drawRoundedRect(ctx, heroX, heroY, heroW, heroH, 20);
-    ctx.clip();
-    const hScale = Math.max(heroW / heroImg.width, heroH / heroImg.height);
-    const hdw = heroImg.width * hScale;
-    const hdh = heroImg.height * hScale;
-    ctx.drawImage(heroImg, heroX + (heroW - hdw) / 2, heroY + (heroH - hdh) / 2, hdw, hdh);
-    ctx.restore();
-    drawRoundedRect(ctx, heroX, heroY, heroW, heroH, 20);
-    ctx.strokeStyle = '#B99A54';
-    ctx.lineWidth = 4;
-    ctx.stroke();
+    ctx.fillStyle = '#F7F2E8';
+    drawFittedText(ctx, 'Handcrafted With Devotion, Customised For You', W / 2, 174, 1020, {
+      weight: 'bold',
+      maxPx: 48,
+      minPx: 26,
+      family: '"Cormorant Garamond", Georgia, serif',
+    });
+    ctx.fillStyle = '#E6C67C';
+    drawFittedText(ctx, 'ଆପଣଙ୍କ ପସନ୍ଦର ନାମ, ରଙ୍ଗ ଓ ସାଇଜ୍ ହିସାବରେ ହାତ ତିଆରି କଳା', W / 2, 222, 1020, {
+      weight: '600',
+      maxPx: 22,
+      minPx: 14,
+      family: '"Plus Jakarta Sans", system-ui, sans-serif',
+    });
 
-    // 4 Royal Signature Product Tiles Row
-    const tiles: Array<{ img: HTMLImageElement; label: string }> = [
-      { img: tile1, label: 'Jagannath Art' },
-      { img: tile2, label: 'Thakur Sinhasan' },
-      { img: tile3, label: 'Mirror Wall Decor' },
-      { img: tile4, label: 'Odia Bibaha Combo' },
+    // 4 Aesthetic Visual Showcase Cards Row (English + Odia beneath each photo)
+    const contentX = 72;
+    const contentW = W - 144;
+    const tiles: Array<{ img: HTMLImageElement; en: string; od: string }> = [
+      { img: tile1, en: 'Studio Heritage Decor', od: 'ଷ୍ଟୁଡିଓ ହେରିଟେଜ୍ ଡେକର୍' },
+      { img: tile2, en: 'Sinhasan & Stool', od: 'ସିଂହାସନ ଓ ପୂଜା ଚୌକି' },
+      { img: tile3, en: 'Lipan & Mirror Art', od: 'ଲିପାନ୍ ଓ ମିରର୍ ଆର୍ଟ' },
+      { img: tile4, en: 'Odia Bibaha Combo', od: 'ବିବାହ କୁଲା ଓ ହାଣ୍ଡି' },
     ];
-    const tileGap = 24;
-    const tileW = (heroW - tileGap * 3) / 4;
-    const tileH = 228;
-    const tileY = 790;
+    const tileGap = 20;
+    const tileW = (contentW - tileGap * 3) / 4;
+    const tileH = 310;
+    const tileY = 282;
 
     tiles.forEach((tile, idx) => {
-      const tx = heroX + idx * (tileW + tileGap);
+      const tx = contentX + idx * (tileW + tileGap);
       ctx.save();
       drawRoundedRect(ctx, tx, tileY, tileW, tileH, 16);
       ctx.clip();
-      const tScale = Math.max(tileW / tile.img.width, (tileH - 36) / tile.img.height);
+      const photoH = tileH - 68;
+      const tScale = Math.max(tileW / tile.img.width, photoH / tile.img.height);
       const tdw = tile.img.width * tScale;
       const tdh = tile.img.height * tScale;
-      ctx.drawImage(
-        tile.img,
-        tx + (tileW - tdw) / 2,
-        tileY + (tileH - 36 - tdh) / 2,
-        tdw,
-        tdh,
-      );
+      ctx.drawImage(tile.img, tx + (tileW - tdw) / 2, tileY + (photoH - tdh) / 2, tdw, tdh);
       ctx.fillStyle = '#214B38';
-      ctx.fillRect(tx, tileY + tileH - 38, tileW, 38);
+      ctx.fillRect(tx, tileY + photoH, tileW, 68);
       ctx.restore();
 
       drawRoundedRect(ctx, tx, tileY, tileW, tileH, 16);
@@ -548,107 +599,160 @@ export const OwnerDashboardPage: React.FC = () => {
       ctx.lineWidth = 2.5;
       ctx.stroke();
 
-      ctx.fillStyle = '#F7F2E8';
       ctx.textAlign = 'center';
-      drawFittedText(ctx, tile.label, tx + tileW / 2, tileY + tileH - 13, tileW - 18, {
-        weight: '600',
+      ctx.fillStyle = '#F7F2E8';
+      drawFittedText(ctx, tile.en, tx + tileW / 2, tileY + tileH - 42, tileW - 18, {
+        weight: 'bold',
         maxPx: 17,
         minPx: 12,
         family: '"Plus Jakarta Sans", system-ui, sans-serif',
       });
+      ctx.fillStyle = '#E6C67C';
+      drawFittedText(ctx, tile.od, tx + tileW / 2, tileY + tileH - 16, tileW - 18, {
+        weight: '600',
+        maxPx: 15,
+        minPx: 11,
+        family: '"Plus Jakarta Sans", system-ui, sans-serif',
+      });
     });
 
-    // Clean 2-Column Signature Categories Title
-    ctx.fillStyle = '#214B38';
+    // All 17 Storefront Product Categories Heading (English + Odia right below)
     ctx.textAlign = 'center';
-    drawFittedText(ctx, 'OUR SIGNATURE CREATIONS  •  ଆମର ହାତ ତିଆରି କଳା', W / 2, 1072, 1020, {
+    ctx.fillStyle = '#214B38';
+    drawFittedText(ctx, 'EXPLORE OUR COMPLETE PRODUCT CATEGORIES', W / 2, 646, 1020, {
       weight: 'bold',
-      maxPx: 27,
+      maxPx: 30,
       minPx: 18,
       family: '"Cormorant Garamond", Georgia, serif',
     });
+    ctx.fillStyle = '#743638';
+    drawFittedText(ctx, 'ଆମର ସମସ୍ତ ହାତ ତିଆରି ପ୍ରଡକ୍ଟ କ୍ୟାଟେଗୋରୀ', W / 2, 682, 1020, {
+      weight: '600',
+      maxPx: 21,
+      minPx: 14,
+      family: '"Plus Jakarta Sans", system-ui, sans-serif',
+    });
 
-    const items: Array<{ en: string; od: string }> = [
-      { en: 'Thakur Sinhasan & Puja Stool', od: 'ଠାକୁର ସିଂହାସନ ଓ ପୂଜା ପିଢ଼ା' },
-      { en: 'Odia Manabasa Khatuli', od: 'ଓଡ଼ିଆ ମାଣବସା ଖଟୁଲି' },
-      { en: 'Jagannath, Navadurga & Mandala', od: 'ଜଗନ୍ନାଥ ଓ ନବଦୁର୍ଗା ମଣ୍ଡଳା' },
-      { en: 'Royal Lipan Mirror Wall Decor', od: 'ମିରର୍ ୱାଲ୍ ଡେକର୍' },
-      { en: 'Wedding Kula, Baunsia & Handi', od: 'ବିବାହ କୁଲା, ବାଉଁସିଆ ଓ ମଙ୍ଗନ ହାଣ୍ଡି' },
-      { en: 'Customised Gifts & Diya Stands', od: 'କଷ୍ଟମ୍ ଗିଫ୍ଟସ୍ ଓ ଦୀପ ଷ୍ଟାଣ୍ଡ' },
+    // 3 Columns x 6 Rows = 18 Bilingual Category Cards (All 17 Store Categories + Custom Design)
+    const allCategoryCards: Array<{ en: string; od: string }> = [
+      { en: 'Jagannath Art', od: 'ଜଗନ୍ନାଥ ଆର୍ଟ' },
+      { en: 'Mandala Art', od: 'ମଣ୍ଡଳା ଆର୍ଟ' },
+      { en: 'Wall Hanging & Decor', od: 'ୱାଲ୍ ହ୍ୟାଙ୍ଗିଙ୍ଗ୍ ଓ ଡେକର୍' },
+      { en: 'Wall Decor Mirror', od: 'ୱାଲ୍ ଡେକର୍ ମିରର୍' },
+      { en: 'Puja Backdrop', od: 'ପୂଜା ବ୍ୟାକଡ୍ରପ୍' },
+      { en: 'Handmade Puja Decor', od: 'ହାତ ତିଆରି ପୂଜା ଡେକର୍' },
+      { en: 'Puja Article', od: 'ପୂଜା ସାମଗ୍ରୀ' },
+      { en: 'Wooden Pidha', od: 'କାଠ ପିଢ଼ା' },
+      { en: 'Diya Stand', od: 'ଦୀପ ଷ୍ଟାଣ୍ଡ' },
+      { en: 'Handmade Wooden Decor', od: 'କାଠ ହାତ ତିଆରି ଡେକର୍' },
+      { en: 'Thakur Sinhasan', od: 'ଠାକୁର ସିଂହାସନ' },
+      { en: 'Wooden Puja Stool', od: 'କାଠ ପୂଜା ଚୌକି' },
+      { en: 'Manabasa Khatuli', od: 'ମାଣବସା ଖଟୁଲି' },
+      { en: 'Odia Wedding & Bibaha', od: 'ବିବାହ କୁଲା, ବାଉଁସିଆ ଓ ହାଣ୍ଡି' },
+      { en: 'Customised Gifts', od: 'କଷ୍ଟମାଇଜ୍ଡ ଗିଫ୍ଟସ୍' },
+      { en: 'Crochet Key Rings', od: 'କ୍ରୋଚେଟ୍ କି-ରିଙ୍ଗ୍' },
+      { en: 'Other Handmade Crafts', od: 'ଅନ୍ୟାନ୍ୟ ହାତ ତିଆରି କଳା' },
+      { en: 'Design Your Own (Custom)', od: 'ଆପଣଙ୍କ ପସନ୍ଦର ଡିଜାଇନ୍' },
     ];
 
-    const boxGapX = 24;
-    const boxGapY = 18;
-    const boxW = (heroW - boxGapX) / 2;
-    const boxH = 112;
-    const gridStartY = 1096;
+    const colGap = 20;
+    const rowGap = 16;
+    const catW = (contentW - colGap * 2) / 3;
+    const catH = 128;
+    const catStartY = 712;
 
-    items.forEach((item, idx) => {
-      const col = idx % 2;
-      const row = Math.floor(idx / 2);
-      const bx = heroX + col * (boxW + boxGapX);
-      const by = gridStartY + row * (boxH + boxGapY);
+    allCategoryCards.forEach((cat, idx) => {
+      const col = idx % 3;
+      const row = Math.floor(idx / 3);
+      const cx = contentX + col * (catW + colGap);
+      const cy = catStartY + row * (catH + rowGap);
 
-      drawRoundedRect(ctx, bx, by, boxW, boxH, 14);
+      drawRoundedRect(ctx, cx, cy, catW, catH, 14);
       ctx.fillStyle = '#FFFFFF';
       ctx.fill();
-      ctx.strokeStyle = 'rgba(185, 154, 84, 0.75)';
+      ctx.strokeStyle = 'rgba(185, 154, 84, 0.78)';
       ctx.lineWidth = 2;
       ctx.stroke();
 
-      // Gold left accent bar inside pill
-      drawRoundedRect(ctx, bx + 12, by + 18, 6, boxH - 36, 3);
-      ctx.fillStyle = '#214B38';
+      drawRoundedRect(ctx, cx + 10, cy + 20, 5, catH - 40, 2.5);
+      ctx.fillStyle = idx === 13 || idx === 17 ? '#743638' : '#214B38';
       ctx.fill();
 
       ctx.textAlign = 'left';
       ctx.fillStyle = '#214B38';
-      drawFittedText(ctx, item.en, bx + 30, by + 48, boxW - 46, {
+      drawFittedText(ctx, cat.en, cx + 26, cy + 54, catW - 40, {
         weight: 'bold',
-        maxPx: 22,
+        maxPx: 21,
         minPx: 14,
         family: '"Plus Jakarta Sans", system-ui, sans-serif',
       });
-
       ctx.fillStyle = '#743638';
-      drawFittedText(ctx, item.od, bx + 30, by + 84, boxW - 46, {
+      drawFittedText(ctx, cat.od, cx + 26, cy + 92, catW - 40, {
         weight: '600',
-        maxPx: 20,
+        maxPx: 19,
         minPx: 13,
         family: '"Plus Jakarta Sans", system-ui, sans-serif',
       });
     });
 
-    // Bottom Royal Green Invitation Footer Band
+    // Bottom Royal Green CTA Band (English line + Odia line below)
     ctx.fillStyle = '#214B38';
-    ctx.fillRect(44, 1502, W - 88, 154);
+    ctx.fillRect(44, 1588, W - 88, 188);
 
     ctx.textAlign = 'center';
     ctx.fillStyle = '#E6C67C';
     drawFittedText(
       ctx,
-      '100% HANDMADE  •  CUSTOM NAME & SIZE AVAILABLE  •  PAN-INDIA SAFE PACKING',
+      '100% HANDMADE IN ODISHA  •  CUSTOM NAME, COLOUR & SIZE  •  PAN-INDIA SHIPPING',
       W / 2,
-      1560,
-      1020,
+      1636,
+      1040,
       {
         weight: 'bold',
-        maxPx: 23,
+        maxPx: 21,
         minPx: 14,
         family: '"Plus Jakarta Sans", system-ui, sans-serif',
       },
     );
-
     ctx.fillStyle = '#F7F2E8';
     drawFittedText(
       ctx,
-      `Scan Front QR or WhatsApp +${settings.whatsappNumber}  •  ଅର୍ଡର ପାଇଁ ସ୍କାନ୍ କିମ୍ବା WhatsApp କରନ୍ତୁ`,
+      'ଓଡ଼ିଶାର ୧୦୦% ହାତ ତିଆରି  •  କଷ୍ଟମ୍ ନାମ, ରଙ୍ଗ ଓ ସାଇଜ୍  •  ସାରା ଭାରତରେ ସୁରକ୍ଷିତ ଡେଲିଭରୀ',
       W / 2,
-      1616,
-      1020,
+      1672,
+      1040,
       {
         weight: '600',
-        maxPx: 23,
+        maxPx: 20,
+        minPx: 13,
+        family: '"Plus Jakarta Sans", system-ui, sans-serif',
+      },
+    );
+
+    ctx.fillStyle = '#E6C67C';
+    drawFittedText(
+      ctx,
+      `Scan Front QR or WhatsApp +${settings.whatsappNumber} to Place Your Order`,
+      W / 2,
+      1718,
+      1040,
+      {
+        weight: 'bold',
+        maxPx: 22,
+        minPx: 14,
+        family: '"Plus Jakarta Sans", system-ui, sans-serif',
+      },
+    );
+    ctx.fillStyle = '#F7F2E8';
+    drawFittedText(
+      ctx,
+      'ଅର୍ଡର କରିବା ପାଇଁ ଆଗ ପଟ QR ସ୍କାନ୍ କରନ୍ତୁ କିମ୍ବା WhatsApp କରନ୍ତୁ',
+      W / 2,
+      1754,
+      1040,
+      {
+        weight: '600',
+        maxPx: 21,
         minPx: 14,
         family: '"Plus Jakarta Sans", system-ui, sans-serif',
       },
