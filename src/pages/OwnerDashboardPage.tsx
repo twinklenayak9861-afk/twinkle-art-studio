@@ -48,6 +48,7 @@ import {
   getCategoryCoverImage,
   INITIAL_PRODUCTS,
   LEGACY_CATEGORY_IDS,
+  STUDIO_GENERATED_ASSETS,
 } from '../data/studioDefaults';
 import { db, handleFirestoreError, OperationType } from '../lib/firebase';
 import { parseYouTubeEmbedUrl, uploadStudioImage, uploadStudioVideo } from '../lib/imageUtils';
@@ -136,6 +137,260 @@ export const OwnerDashboardPage: React.FC = () => {
   const [customRefPreviews, setCustomRefPreviews] = useState<Record<string, string>>({});
   const [busyAction, setBusyAction] = useState<string | null>(null);
   const [statusBanner, setStatusBanner] = useState<{ text: string; type: 'success' | 'error' } | null>(null);
+  const [assetGroupFilter, setAssetGroupFilter] = useState<string>('All');
+
+  const downloadImageFile = async (url: string, filename: string) => {
+    try {
+      const res = await fetch(url);
+      const blob = await res.blob();
+      const objUrl = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = objUrl;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(objUrl), 1500);
+    } catch {
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+    }
+  };
+
+  const downloadBrandedQrFrontCard = async () => {
+    setBusyAction('qr-card');
+    try {
+      const loadImg = (src: string) =>
+        new Promise<HTMLImageElement>((resolve, reject) => {
+          const img = new Image();
+          img.crossOrigin = 'anonymous';
+          img.onload = () => resolve(img);
+          img.onerror = reject;
+          img.src = src;
+        });
+
+      const [logoImg, qrImg] = await Promise.all([
+        loadImg(settings.logoUrl || '/assets/twinkle-logo.png'),
+        loadImg('/api/qr'),
+      ]);
+
+      const W = 1080;
+      const H = 1480;
+      const canvas = document.createElement('canvas');
+      canvas.width = W;
+      canvas.height = H;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) throw new Error('Canvas unavailable');
+
+      // Deep Royal Forest Green Background
+      ctx.fillStyle = '#214B38';
+      ctx.fillRect(0, 0, W, H);
+
+      // Gold outer decorative double borders
+      ctx.strokeStyle = '#B99A54';
+      ctx.lineWidth = 6;
+      ctx.strokeRect(36, 36, W - 72, H - 72);
+      ctx.lineWidth = 2;
+      ctx.strokeRect(52, 52, W - 104, H - 104);
+
+      // Circular cream badge + logo
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(W / 2, 165, 76, 0, Math.PI * 2);
+      ctx.fillStyle = '#F7F2E8';
+      ctx.fill();
+      ctx.lineWidth = 4;
+      ctx.strokeStyle = '#B99A54';
+      ctx.stroke();
+      ctx.clip();
+      ctx.drawImage(logoImg, W / 2 - 68, 165 - 68, 136, 136);
+      ctx.restore();
+
+      // Brand title & bilingual hook
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#F7F2E8';
+      ctx.font = 'bold 54px Georgia, serif';
+      ctx.fillText(settings.businessName.toUpperCase(), W / 2, 300);
+
+      ctx.fillStyle = '#E6C67C';
+      ctx.font = 'italic 25px Georgia, serif';
+      ctx.fillText(settings.tagline || 'Create • Decorate • Treasure Forever.', W / 2, 344);
+
+      ctx.fillStyle = '#F7F2E8';
+      ctx.font = '600 22px sans-serif';
+      ctx.fillText('ଓଡ଼ିଶାର ହାତ ତିଆରି କଳା • Authentic Odisha Handcrafted Art', W / 2, 386);
+
+      // Cream QR Card Container
+      const cardX = 210;
+      const cardY = 425;
+      const cardW = W - 420;
+      const cardH = 665;
+      ctx.fillStyle = '#F7F2E8';
+      ctx.fillRect(cardX, cardY, cardW, cardH);
+      ctx.strokeStyle = '#B99A54';
+      ctx.lineWidth = 5;
+      ctx.strokeRect(cardX, cardY, cardW, cardH);
+
+      // QR Code inside cream container
+      ctx.drawImage(qrImg, W / 2 - 245, cardY + 42, 490, 490);
+
+      ctx.fillStyle = '#214B38';
+      ctx.font = 'bold 24px sans-serif';
+      ctx.fillText('SCAN TO VIEW DESIGNS, VIDEOS & PRICES', W / 2, cardY + 585);
+      ctx.fillStyle = '#743638';
+      ctx.font = '600 21px sans-serif';
+      ctx.fillText('ସବୁ ଡିଜାଇନ୍, ଭିଡିଓ ଓ ଦାମ୍ ଦେଖିବାକୁ ସ୍କାନ୍ କରନ୍ତୁ', W / 2, cardY + 625);
+
+      // Details Footer
+      ctx.fillStyle = '#E6C67C';
+      ctx.font = 'bold 30px sans-serif';
+      ctx.fillText('https://twinkleartstudio78.onrender.com', W / 2, 1175);
+
+      ctx.fillStyle = '#F7F2E8';
+      ctx.font = '25px sans-serif';
+      ctx.fillText(`WhatsApp / Custom Orders: +${settings.whatsappNumber}`, W / 2, 1236);
+
+      ctx.fillStyle = '#E9E0D0';
+      ctx.font = '22px sans-serif';
+      ctx.fillText(
+        `${settings.ownerName} • ${settings.location || 'Kataka, Odisha, India'} • Pan-India Shipping`,
+        W / 2,
+        1296,
+      );
+      ctx.fillText(
+        'Jagannath Art • Sinhasan • Manabasa Khatuli • Mirror Decor • Odia Bibaha Specials',
+        W / 2,
+        1360,
+      );
+
+      const url = canvas.toDataURL('image/png');
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'twinkle-art-studio-qr-template-front.png';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      notify('Bilingual Royal Green & Gold QR Template Front downloaded!');
+    } catch {
+      notify('Could not build QR card template. Use PNG QR download instead.', 'error');
+    } finally {
+      setBusyAction(null);
+    }
+  };
+
+  const downloadBrandedBackTemplateCard = async () => {
+    setBusyAction('qr-back');
+    try {
+      const loadImg = (src: string) =>
+        new Promise<HTMLImageElement>((resolve, reject) => {
+          const img = new Image();
+          img.crossOrigin = 'anonymous';
+          img.onload = () => resolve(img);
+          img.onerror = reject;
+          img.src = src;
+        });
+
+      const backHeroImg = await loadImg(
+        '/src/assets/images/aesthetic_backside_collage_grid_1797587703674.jpg',
+      );
+
+      const W = 1080;
+      const H = 1480;
+      const canvas = document.createElement('canvas');
+      canvas.width = W;
+      canvas.height = H;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) throw new Error('Canvas unavailable');
+
+      // Cream & Gold Luxury Base
+      ctx.fillStyle = '#F7F2E8';
+      ctx.fillRect(0, 0, W, H);
+
+      // Gold outer double border
+      ctx.strokeStyle = '#B99A54';
+      ctx.lineWidth = 6;
+      ctx.strokeRect(28, 28, W - 56, H - 56);
+      ctx.lineWidth = 2;
+      ctx.strokeRect(42, 42, W - 84, H - 84);
+
+      // Top Royal Green Banner
+      ctx.fillStyle = '#214B38';
+      ctx.fillRect(42, 42, W - 84, 178);
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#E6C67C';
+      ctx.font = 'bold 40px Georgia, serif';
+      ctx.fillText('HANDMADE WITH DEVOTION, CUSTOMISED FOR YOU', W / 2, 118);
+      ctx.fillStyle = '#F7F2E8';
+      ctx.font = '600 25px sans-serif';
+      ctx.fillText('ଆପଣଙ୍କ ପସନ୍ଦର ନାମ, ରଙ୍ଗ ଓ ସାଇଜ୍ ହିସାବରେ ହାତ ତିଆରି କଳା', W / 2, 175);
+
+      // Aesthetic Collage Photography Centerpiece (Aspect-fill crop)
+      const imgX = 72;
+      const imgY = 248;
+      const imgW = W - 144;
+      const imgH = 740;
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(imgX, imgY, imgW, imgH);
+      ctx.clip();
+      const scale = Math.max(imgW / backHeroImg.width, imgH / backHeroImg.height);
+      const dw = backHeroImg.width * scale;
+      const dh = backHeroImg.height * scale;
+      ctx.drawImage(backHeroImg, imgX + (imgW - dw) / 2, imgY + (imgH - dh) / 2, dw, dh);
+      ctx.restore();
+      ctx.strokeStyle = '#B99A54';
+      ctx.lineWidth = 4;
+      ctx.strokeRect(imgX, imgY, imgW, imgH);
+
+      // Bilingual Creations Strip
+      ctx.fillStyle = '#214B38';
+      ctx.font = 'bold 26px sans-serif';
+      ctx.fillText('OUR SIGNATURE HANDMADE CREATIONS', W / 2, 1045);
+
+      const lines = [
+        '• Thakur Sinhasan & Puja Chowki (ଠାକୁର ସିଂହାସନ ଓ ପୂଜା ପିଢ଼ା)   • Odia Manabasa Khatuli (ମାଣବସା ଖଟୁଲି)',
+        '• Jagannath, Navadurga & Mandala (ଜଗନ୍ନାଥ ଓ ମଣ୍ଡଳା)   • Royal Mirror Wall Decor (ମିରର୍ ୱାଲ୍ ଡେକର୍)',
+        '• Odia Wedding Kula, Baunsia & Mangana Handi (ବିବାହ କୁଲା, ବାଉଁସିଆ ଓ ମଙ୍ଗନ ହାଣ୍ଡି — Custom Name!)',
+        '• Customised Gifts, Terracotta Diya Stands & Crochet (କଷ୍ଟମ୍ ଗିଫ୍ଟସ୍ ଓ ଦୀପ ଷ୍ଟାଣ୍ଡ)',
+      ];
+      ctx.fillStyle = '#36493E';
+      ctx.font = '600 19px sans-serif';
+      lines.forEach((line, i) => {
+        ctx.fillText(line, W / 2, 1100 + i * 44);
+      });
+
+      // Bottom Royal Green CTA Strip
+      ctx.fillStyle = '#214B38';
+      ctx.fillRect(42, 1295, W - 84, 143);
+      ctx.fillStyle = '#E6C67C';
+      ctx.font = 'bold 25px sans-serif';
+      ctx.fillText('100% HANDMADE • CUSTOM NAME & SIZE • PAN-INDIA SAFE PACKING', W / 2, 1352);
+      ctx.fillStyle = '#F7F2E8';
+      ctx.font = '600 23px sans-serif';
+      ctx.fillText(
+        `Scan Front QR or WhatsApp +${settings.whatsappNumber} • ଅର୍ଡର ପାଇଁ ସ୍କାନ୍ କିମ୍ବା WhatsApp କରନ୍ତୁ`,
+        W / 2,
+        1402,
+      );
+
+      const url = canvas.toDataURL('image/png');
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'twinkle-art-studio-qr-template-backside.png';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      notify('Bilingual Aesthetic Backside Card downloaded!');
+    } catch {
+      notify('Could not build backside template card.', 'error');
+    } finally {
+      setBusyAction(null);
+    }
+  };
 
   // Security Gate: Never allow customers or guests into owner dashboard
   useEffect(() => {
@@ -3250,6 +3505,28 @@ export const OwnerDashboardPage: React.FC = () => {
                     <Download className="h-4 w-4" />
                     Download PNG QR Code
                   </a>
+                  <button
+                    type="button"
+                    disabled={busyAction === 'qr-card'}
+                    onClick={() => void downloadBrandedQrFrontCard()}
+                    className="px-4 py-2.5 bg-[#B99A54] text-[#1A3B2C] rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 hover:bg-[#C9AA64] disabled:opacity-60"
+                  >
+                    <Sparkles className="h-4 w-4" />
+                    {busyAction === 'qr-card'
+                      ? 'Building Front...'
+                      : 'Download Bilingual Front Card (PNG)'}
+                  </button>
+                  <button
+                    type="button"
+                    disabled={busyAction === 'qr-back'}
+                    onClick={() => void downloadBrandedBackTemplateCard()}
+                    className="px-4 py-2.5 bg-[#743638] text-[#F7F2E8] rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 hover:bg-[#5E2A2C] disabled:opacity-60"
+                  >
+                    <Download className="h-4 w-4 text-[#E6C67C]" />
+                    {busyAction === 'qr-back'
+                      ? 'Building Backside...'
+                      : 'Download Bilingual Backside Card (PNG)'}
+                  </button>
                 </div>
               </div>
 
@@ -3310,6 +3587,116 @@ export const OwnerDashboardPage: React.FC = () => {
                     Open robots.txt
                   </a>
                 </div>
+              </div>
+            </div>
+
+            {/* Download All Aesthetic Studio Photos & QR Card Backside Library */}
+            <div className="bg-white border border-[#B99A54]/45 rounded-2xl p-6 space-y-5">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div>
+                  <h2 className="font-display text-2xl font-bold text-[#214B38]">
+                    Aesthetic Template &amp; Studio Photos ({STUDIO_GENERATED_ASSETS.length} Ready to Download)
+                  </h2>
+                  <p className="text-xs text-[#4A5D52] mt-1">
+                    Download the ready-made aesthetic template backside photos or any royal handmade
+                    product photo below to design your visiting card, flyer, or QR standee.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  disabled={busyAction === 'batch-dl'}
+                  onClick={async () => {
+                    const list =
+                      assetGroupFilter === 'All'
+                        ? STUDIO_GENERATED_ASSETS
+                        : STUDIO_GENERATED_ASSETS.filter((a) => a.group === assetGroupFilter);
+                    setBusyAction('batch-dl');
+                    notify(`Starting download of ${list.length} photos...`);
+                    for (const item of list) {
+                      await downloadImageFile(item.url, item.filename);
+                      await new Promise((r) => setTimeout(r, 220));
+                    }
+                    setBusyAction(null);
+                    notify(`Downloaded ${list.length} studio photos!`);
+                  }}
+                  className="px-4 py-2 bg-[#214B38] text-[#F7F2E8] rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 hover:bg-[#193A2B] disabled:opacity-60 shrink-0"
+                >
+                  <Download className="h-3.5 w-3.5 text-[#B99A54]" />
+                  {busyAction === 'batch-dl'
+                    ? 'Downloading...'
+                    : `Download ${assetGroupFilter === 'All' ? 'All' : assetGroupFilter} Photos`}
+                </button>
+              </div>
+
+              {/* Filter Chips */}
+              <div className="flex flex-wrap gap-2">
+                {[
+                  'All',
+                  'Template Backside',
+                  'Wedding & Gifts',
+                  'Sinhasan, Stool & Khatuli',
+                  'Jagannath & Puja',
+                  'Home & Mirror Decor',
+                ].map((grp) => {
+                  const count =
+                    grp === 'All'
+                      ? STUDIO_GENERATED_ASSETS.length
+                      : STUDIO_GENERATED_ASSETS.filter((a) => a.group === grp).length;
+                  const active = assetGroupFilter === grp;
+                  return (
+                    <button
+                      key={grp}
+                      type="button"
+                      onClick={() => setAssetGroupFilter(grp)}
+                      className={`px-3 py-1.5 rounded-lg text-xs font-semibold border transition-colors ${
+                        active
+                          ? 'bg-[#214B38] text-[#F7F2E8] border-[#214B38]'
+                          : 'bg-[#F7F2E8] text-[#214B38] border-[#B99A54]/50 hover:bg-[#E9E0D0]'
+                      }`}
+                    >
+                      {grp} ({count})
+                    </button>
+                  );
+                })}
+              </div>
+
+              {/* Photo Cards Grid */}
+              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
+                {(assetGroupFilter === 'All'
+                  ? STUDIO_GENERATED_ASSETS
+                  : STUDIO_GENERATED_ASSETS.filter((a) => a.group === assetGroupFilter)
+                ).map((asset) => (
+                  <div
+                    key={asset.id}
+                    className="bg-[#F7F2E8]/60 border border-[#B99A54]/45 rounded-xl overflow-hidden flex flex-col"
+                  >
+                    <div className="aspect-square bg-[#E9E0D0] overflow-hidden">
+                      <img
+                        src={asset.url}
+                        alt={asset.title}
+                        className="w-full h-full object-cover"
+                      />
+                    </div>
+                    <div className="p-2.5 flex-1 flex flex-col justify-between gap-2">
+                      <div>
+                        <p className="text-[10px] font-semibold uppercase tracking-wider text-[#743638]">
+                          {asset.group}
+                        </p>
+                        <p className="text-xs font-semibold text-[#214B38] line-clamp-2 mt-0.5">
+                          {asset.title}
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => void downloadImageFile(asset.url, asset.filename)}
+                        className="w-full py-1.5 px-2 bg-[#214B38] text-[#F7F2E8] rounded-lg text-[11px] font-semibold inline-flex items-center justify-center gap-1 hover:bg-[#193A2B]"
+                      >
+                        <Download className="h-3 w-3 text-[#B99A54]" />
+                        Download JPG
+                      </button>
+                    </div>
+                  </div>
+                ))}
               </div>
             </div>
           </div>

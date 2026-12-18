@@ -1952,3 +1952,302 @@ export function getCategoryCoverImage(category: Category, products: Product[]): 
         );
   return matchedProduct?.images[0] || '/src/assets/images/hero_jagannath_mandala_1797433691895.jpg';
 }
+
+export type StudioAssetGroup =
+  | 'Template Backside'
+  | 'Wedding & Gifts'
+  | 'Sinhasan, Stool & Khatuli'
+  | 'Jagannath & Puja'
+  | 'Home & Mirror Decor';
+
+export interface StudioGeneratedAsset {
+  id: string;
+  title: string;
+  group: StudioAssetGroup;
+  url: string;
+  filename: string;
+}
+
+export const STUDIO_GENERATED_ASSETS: StudioGeneratedAsset[] = [
+  {
+    id: 'tpl-back-four-craft-flatlay',
+    title: 'QR Template Backside — Complete Heritage Collage (Sinhasan, Mirror, Kula & Jagannath)',
+    group: 'Template Backside',
+    url: '/src/assets/images/aesthetic_backside_collage_grid_1797587703674.jpg',
+    filename: 'twinkle-template-backside-heritage-collage.jpg',
+  },
+  {
+    id: 'tpl-back-velvet-flatlay',
+    title: 'QR Template Backside — Emerald Velvet & Heritage Flat-Lay',
+    group: 'Template Backside',
+    url: '/src/assets/images/aesthetic_qr_template_backside_1797586801874.jpg',
+    filename: 'twinkle-template-backside-emerald-flatlay.jpg',
+  },
+  {
+    id: 'tpl-back-silk-showcase',
+    title: 'QR Template Backside — Silk & Rosewood Studio Showcase',
+    group: 'Template Backside',
+    url: '/src/assets/images/aesthetic_craft_showcase_backdrop_1797586800761.jpg',
+    filename: 'twinkle-template-backside-royal-showcase.jpg',
+  },
+  {
+    id: 'wed-combo-v2',
+    title: 'Royal Odia Bibaha Combo (Kula, Dala & Kalasha)',
+    group: 'Wedding & Gifts',
+    url: '/src/assets/images/royal_wedding_royal_bibaha_combo_v2_1797585300845.jpg',
+    filename: 'twinkle-royal-odia-bibaha-combo.jpg',
+  },
+  {
+    id: 'wed-kula-kalash-v2',
+    title: 'Purnakumbha Kalash Bamboo Wedding Kula',
+    group: 'Wedding & Gifts',
+    url: '/src/assets/images/royal_wedding_kula_kalash_v2_1797585303442.jpg',
+    filename: 'twinkle-kalash-wedding-kula.jpg',
+  },
+  {
+    id: 'wed-kula-hastaganthi',
+    title: 'Sindoor Red Hastaganthi Wedding Kula',
+    group: 'Wedding & Gifts',
+    url: '/src/assets/images/royal_wedding_kula_hastaganthi_1797585248470.jpg',
+    filename: 'twinkle-hastaganthi-wedding-kula.jpg',
+  },
+  {
+    id: 'wed-baunsia-lotus',
+    title: 'Deep Bamboo Dala Baunsia — Crimson Lotus & Mirror',
+    group: 'Wedding & Gifts',
+    url: '/src/assets/images/royal_wedding_dala_baunsia_lotus_1797585248974.jpg',
+    filename: 'twinkle-lotus-dala-baunsia.jpg',
+  },
+  {
+    id: 'wed-baunsia-ganesh',
+    title: 'Deep Bamboo Dala Baunsia — Shubha Ganesha',
+    group: 'Wedding & Gifts',
+    url: '/src/assets/images/royal_wedding_dala_baunsia_ganesh_1797585249701.jpg',
+    filename: 'twinkle-ganesha-dala-baunsia.jpg',
+  },
+  {
+    id: 'wed-mangana-kalasha',
+    title: 'Large Kalasha-Style Mangana Handi Pots',
+    group: 'Wedding & Gifts',
+    url: '/src/assets/images/royal_wedding_mangana_kalasha_handi_1797585249008.jpg',
+    filename: 'twinkle-kalasha-mangana-handi.jpg',
+  },
+  {
+    id: 'wed-pidha',
+    title: 'Royal Hand-Painted Wedding Pidha',
+    group: 'Wedding & Gifts',
+    url: '/src/assets/images/royal_wedding_pidha_1797526429435.jpg',
+    filename: 'twinkle-wedding-pidha.jpg',
+  },
+  {
+    id: 'gift-custom',
+    title: 'Customised Keepsake Gift Collection',
+    group: 'Wedding & Gifts',
+    url: '/src/assets/images/cat_customised_gifts_1797524168212.jpg',
+    filename: 'twinkle-customised-gifts.jpg',
+  },
+  {
+    id: 'gift-crochet-cat',
+    title: 'Handmade Crochet & Key Ring Crafts',
+    group: 'Wedding & Gifts',
+    url: '/src/assets/images/cat_crochet_crafts_1797524168175.jpg',
+    filename: 'twinkle-crochet-crafts.jpg',
+  },
+  {
+    id: 'sinhasan-emerald',
+    title: 'Royal Emerald Carved Thakur Sinhasan',
+    group: 'Sinhasan, Stool & Khatuli',
+    url: '/src/assets/images/royal_emerald_sinhasan_1797526430066.jpg',
+    filename: 'twinkle-emerald-sinhasan.jpg',
+  },
+  {
+    id: 'sinhasan-teak-arch',
+    title: 'Carved Teak Arch Thakur Sinhasan',
+    group: 'Sinhasan, Stool & Khatuli',
+    url: '/src/assets/images/royal_sinhasan_teak_arch_1797584792849.jpg',
+    filename: 'twinkle-teak-arch-sinhasan.jpg',
+  },
+  {
+    id: 'sinhasan-lotus-white-red',
+    title: 'Sindoor & White Lotus Temple Sinhasan',
+    group: 'Sinhasan, Stool & Khatuli',
+    url: '/src/assets/images/royal_sinhasan_lotus_white_red_1797584794142.jpg',
+    filename: 'twinkle-lotus-red-sinhasan.jpg',
+  },
+  {
+    id: 'sinhasan-cat',
+    title: 'Classic Wooden Thakur Sinhasan',
+    group: 'Sinhasan, Stool & Khatuli',
+    url: '/src/assets/images/cat_thakur_sinhasan_1797525351512.jpg',
+    filename: 'twinkle-classic-sinhasan.jpg',
+  },
+  {
+    id: 'stool-chowki',
+    title: 'Hand-Painted Wooden Puja Chowki Stool',
+    group: 'Sinhasan, Stool & Khatuli',
+    url: '/src/assets/images/royal_puja_chowki_stool_1797526430062.jpg',
+    filename: 'twinkle-puja-chowki-stool.jpg',
+  },
+  {
+    id: 'stool-peacock',
+    title: 'Peacock Motif Wooden Puja Stool',
+    group: 'Sinhasan, Stool & Khatuli',
+    url: '/src/assets/images/royal_puja_stool_peacock_1797584794524.jpg',
+    filename: 'twinkle-peacock-puja-stool.jpg',
+  },
+  {
+    id: 'stool-cat',
+    title: 'Carved Wooden Puja Stool Showcase',
+    group: 'Sinhasan, Stool & Khatuli',
+    url: '/src/assets/images/cat_puja_stool_1797525354312.jpg',
+    filename: 'twinkle-carved-puja-stool.jpg',
+  },
+  {
+    id: 'khatuli-sindoor',
+    title: 'Manabasa Khatuli — Sindoor & White Jhoti',
+    group: 'Sinhasan, Stool & Khatuli',
+    url: '/src/assets/images/manabasa_khatuli_sindoor_jhoti_1797526473856.jpg',
+    filename: 'twinkle-manabasa-khatuli-sindoor.jpg',
+  },
+  {
+    id: 'khatuli-white-mandala',
+    title: 'Manabasa Khatuli — Maa Laxmi White Mandala',
+    group: 'Sinhasan, Stool & Khatuli',
+    url: '/src/assets/images/manabasa_khatuli_white_mandala_1797526476228.jpg',
+    filename: 'twinkle-manabasa-khatuli-white.jpg',
+  },
+  {
+    id: 'khatuli-royal-carved',
+    title: 'Manabasa Khatuli — Royal Carved Teak Wood',
+    group: 'Sinhasan, Stool & Khatuli',
+    url: '/src/assets/images/manabasa_khatuli_royal_carved_1797526476450.jpg',
+    filename: 'twinkle-manabasa-khatuli-carved.jpg',
+  },
+  {
+    id: 'hero-jagannath',
+    title: 'Jagannath Mandala Royal Studio Hero',
+    group: 'Jagannath & Puja',
+    url: '/src/assets/images/hero_jagannath_mandala_1797433691895.jpg',
+    filename: 'twinkle-jagannath-hero-mandala.jpg',
+  },
+  {
+    id: 'prod-lipan-jagannath',
+    title: 'Shree Jagannath Lipan Wall Panel',
+    group: 'Jagannath & Puja',
+    url: '/src/assets/images/product_lipan_jagannath_1797433693853.jpg',
+    filename: 'twinkle-jagannath-lipan-panel.jpg',
+  },
+  {
+    id: 'prod-navadurga',
+    title: 'Navadurga Mandala Setup',
+    group: 'Jagannath & Puja',
+    url: '/src/assets/images/product_navadurga_round_1797433692923.jpg',
+    filename: 'twinkle-navadurga-mandala.jpg',
+  },
+  {
+    id: 'puja-article-royal',
+    title: 'Royal Hand-Painted Puja Article Thali & Kalash',
+    group: 'Jagannath & Puja',
+    url: '/src/assets/images/puja_article_royal_set_1797526428347.jpg',
+    filename: 'twinkle-puja-article-set.jpg',
+  },
+  {
+    id: 'terracotta-puja',
+    title: 'Hand-Painted Terracotta Puja Decor',
+    group: 'Jagannath & Puja',
+    url: '/src/assets/images/product_terracotta_puja_1797433693509.jpg',
+    filename: 'twinkle-terracotta-puja-decor.jpg',
+  },
+  {
+    id: 'pidha-lotus-shankha',
+    title: 'Wooden Pidha — Lotus & Shankha Jhoti',
+    group: 'Jagannath & Puja',
+    url: '/src/assets/images/royal_wooden_pidha_lotus_shankha_1797584794801.jpg',
+    filename: 'twinkle-pidha-lotus-shankha.jpg',
+  },
+  {
+    id: 'pidha-cat',
+    title: 'Hand-Painted Wooden Puja Pidha',
+    group: 'Jagannath & Puja',
+    url: '/src/assets/images/cat_wooden_pidha_1797524166687.jpg',
+    filename: 'twinkle-wooden-pidha.jpg',
+  },
+  {
+    id: 'diya-lotus-tiered',
+    title: 'Tiered Lotus Hand-Painted Diya Stand',
+    group: 'Jagannath & Puja',
+    url: '/src/assets/images/royal_diya_stand_lotus_tiered_1797584794154.jpg',
+    filename: 'twinkle-lotus-diya-stand.jpg',
+  },
+  {
+    id: 'diya-wooden-royal',
+    title: 'Royal Carved Wooden Diya Stand',
+    group: 'Jagannath & Puja',
+    url: '/src/assets/images/royal_wooden_diya_stand_1797526429419.jpg',
+    filename: 'twinkle-wooden-diya-stand.jpg',
+  },
+  {
+    id: 'diya-cat',
+    title: 'Traditional Puja Diya Pedestal',
+    group: 'Jagannath & Puja',
+    url: '/src/assets/images/cat_diya_stand_1797524167384.jpg',
+    filename: 'twinkle-puja-diya-pedestal.jpg',
+  },
+  {
+    id: 'mirror-emerald-peacock',
+    title: 'Emerald & Gold Peacock Mirror Art',
+    group: 'Home & Mirror Decor',
+    url: '/src/assets/images/royal_mirror_emerald_peacock_1797584797011.jpg',
+    filename: 'twinkle-emerald-peacock-mirror.jpg',
+  },
+  {
+    id: 'mirror-lipan-decor',
+    title: 'Royal Lipan Mirror Wall Decor',
+    group: 'Home & Mirror Decor',
+    url: '/src/assets/images/royal_mirror_lipan_decor_1797526427970.jpg',
+    filename: 'twinkle-lipan-mirror-decor.jpg',
+  },
+  {
+    id: 'mandala-mirror',
+    title: 'Handcrafted Mandala Mirror Frame',
+    group: 'Home & Mirror Decor',
+    url: '/src/assets/images/product_mandala_mirror_1797433691898.jpg',
+    filename: 'twinkle-mandala-mirror.jpg',
+  },
+  {
+    id: 'mandala-wooden',
+    title: 'Carved Wooden Mandala Wall Art',
+    group: 'Home & Mirror Decor',
+    url: '/src/assets/images/product_wooden_mandala_1797433694200.jpg',
+    filename: 'twinkle-wooden-mandala.jpg',
+  },
+  {
+    id: 'mandala-cat',
+    title: 'Royal Mandala Heritage Plaque',
+    group: 'Home & Mirror Decor',
+    url: '/src/assets/images/cat_mandala_art_1797524166017.jpg',
+    filename: 'twinkle-royal-mandala-plaque.jpg',
+  },
+  {
+    id: 'craft-toran-bells',
+    title: 'Terracotta Sun & Temple Bells Toran',
+    group: 'Home & Mirror Decor',
+    url: '/src/assets/images/craft_terracotta_toran_bells_1797584340107.jpg',
+    filename: 'twinkle-terracotta-toran-bells.jpg',
+  },
+  {
+    id: 'craft-lipan-coasters',
+    title: 'Lipan Art Tray & Coaster Set',
+    group: 'Home & Mirror Decor',
+    url: '/src/assets/images/craft_lipan_coasters_tray_1797584340182.jpg',
+    filename: 'twinkle-lipan-tray-coasters.jpg',
+  },
+  {
+    id: 'craft-dreamcatcher',
+    title: 'Handwoven Crochet Dreamcatcher',
+    group: 'Home & Mirror Decor',
+    url: '/src/assets/images/craft_crochet_dreamcatcher_1797584340880.jpg',
+    filename: 'twinkle-crochet-dreamcatcher.jpg',
+  },
+];
+
