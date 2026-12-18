@@ -60,9 +60,6 @@ export const HomePage: React.FC = () => {
         <div className="bg-[#F7F2E8] border-2 border-[#B99A54]/60 rounded-2xl p-4 sm:p-6 lg:p-8 shadow-sm">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-stretch">
             <div className="lg:col-span-6 flex flex-col justify-center space-y-5 py-2">
-              <p className="text-xs font-semibold uppercase tracking-widest text-[#743638]">
-                {settings.location}
-              </p>
               <h1
                 className="font-display text-4xl sm:text-5xl lg:text-[54px] font-bold text-[#214B38] leading-[1.08]"
                 style={{ textWrap: 'balance' }}

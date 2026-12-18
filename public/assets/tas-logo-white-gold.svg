@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 224 164" fill="none">
+  <!-- Top-right 4-point sparkle star in Gold -->
+  <path
+    d="M186 10C188.2 21.5 192.5 25.8 204 28C192.5 30.2 188.2 34.5 186 46C183.8 34.5 179.5 30.2 168 28C179.5 25.8 183.8 21.5 186 10Z"
+    fill="#E6C67C"
+  />
+  <!-- Horizontal T + A crossbar in Crisp White -->
+  <path
+    d="M28 46H164"
+    stroke="#FFFFFF"
+    stroke-width="11"
+    stroke-linecap="round"
+  />
+  <!-- Vertical T stem in Crisp White -->
+  <path
+    d="M66 46V144"
+    stroke="#FFFFFF"
+    stroke-width="11"
+    stroke-linecap="round"
+  />
+  <!-- A legs in Crisp White -->
+  <path
+    d="M124 46L90 144M124 46L158 144"
+    stroke="#FFFFFF"
+    stroke-width="11"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  />
+  <!-- Golden S nested cleanly inside the A -->
+  <path
+    d="M135.5 92.5C134 86.5 129 83.5 123.5 84C117.5 84.5 113.5 89 114 95C114.6 102 121.5 105.5 127.5 109.5C134 113.8 137.5 119 136 126.5C134.5 133.5 128 138 121 137.5C115 137 110.5 133 109.5 127.5"
+    stroke="#E6C67C"
+    stroke-width="6.5"
+    stroke-linecap="round"
+  />
+</svg>

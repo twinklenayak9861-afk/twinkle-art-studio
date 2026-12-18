@@ -13,7 +13,7 @@ export const DEFAULT_SITE_SETTINGS: SiteSettings = {
   heroDescription:
     "Discover unique handmade creations inspired by Odisha's culture, traditions and devotion.",
   heroImageUrl: '/src/assets/images/hero_jagannath_mandala_1797433691895.jpg',
-  logoUrl: '/assets/twinkle-logo.png',
+  logoUrl: '/assets/tas-logo-white-gold.svg',
   aboutHeading: 'About My Creative Journey',
   aboutContent:
     "Hello! I'm Twinkle Nayak, the creative mind behind Twinkle Art Studio, based in Kataka, Odisha.\n\nI create unique handmade decorative artwork inspired by Odisha's culture, traditional art, devotion and creativity.\n\nEvery creation is personally handmade with care, patience and attention to detail.\n\nMy aim is to turn creative ideas into beautiful handmade treasures.",

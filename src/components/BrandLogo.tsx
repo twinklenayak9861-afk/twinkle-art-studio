@@ -19,11 +19,15 @@ export const BrandLogo: React.FC<BrandLogoProps> = ({
 }) => {
   const textColor = tone === 'dark' ? '#F7F2E8' : '#14532D';
   const subTextColor = tone === 'dark' ? '#E6C67C' : '#166534';
-  const resolvedLogoUrl = customLogoUrl || '/assets/twinkle-logo.png';
+  const isDefaultCreamLogo =
+    !customLogoUrl ||
+    customLogoUrl === '/assets/twinkle-logo.png' ||
+    customLogoUrl === '/assets/aistudio/WhatsApp_Image_2026-12-17_at_00.53.27_cbd0333b.jpeg';
+  const resolvedLogoUrl = isDefaultCreamLogo ? '/assets/tas-logo-white-gold.svg' : customLogoUrl;
   const logoBadgeClass =
     tone === 'dark'
-      ? 'bg-[#F7F2E8] p-0.5 ring-2 ring-[#B99A54]/80 shadow-sm'
-      : '';
+      ? 'bg-transparent'
+      : 'bg-[#214B38] p-1.5 rounded-xl ring-1 ring-[#B99A54]/60 shadow-sm';
 
   if (variant === 'seal') {
     return (
@@ -32,7 +36,7 @@ export const BrandLogo: React.FC<BrandLogoProps> = ({
           src={resolvedLogoUrl}
           alt={businessName}
           referrerPolicy="no-referrer"
-          className={`h-20 w-20 sm:h-24 sm:w-24 rounded-full object-contain shrink-0 drop-shadow-sm ${logoBadgeClass}`}
+          className={`h-16 w-24 sm:h-20 sm:w-28 object-contain shrink-0 drop-shadow-sm ${logoBadgeClass}`}
         />
         <div className="leading-snug min-w-0">
           <span
@@ -57,8 +61,8 @@ export const BrandLogo: React.FC<BrandLogoProps> = ({
         referrerPolicy="no-referrer"
         className={`${
           variant === 'monogram'
-            ? 'h-16 w-16 rounded-full object-contain shrink-0'
-            : 'h-10 w-10 sm:h-11 sm:w-11 xl:h-12 xl:w-12 rounded-full object-contain shrink-0'
+            ? 'h-14 w-20 object-contain shrink-0'
+            : 'h-11 w-14 sm:h-12 sm:w-16 object-contain shrink-0'
         } ${logoBadgeClass}`}
       />
       {variant !== 'monogram' && (

@@ -105,8 +105,15 @@ function replaceCuttackWithKataka(text: string): string {
 
 function hydrateSiteSettings(raw: Partial<SiteSettings>): SiteSettings {
   const merged = { ...DEFAULT_SITE_SETTINGS, ...raw };
+  const resolvedLogoUrl =
+    !merged.logoUrl ||
+    merged.logoUrl === '/assets/twinkle-logo.png' ||
+    merged.logoUrl === '/assets/aistudio/WhatsApp_Image_2026-12-17_at_00.53.27_cbd0333b.jpeg'
+      ? DEFAULT_SITE_SETTINGS.logoUrl
+      : merged.logoUrl;
   return {
     ...merged,
+    logoUrl: resolvedLogoUrl,
     location: replaceCuttackWithKataka(merged.location),
     announcementText: replaceCuttackWithKataka(merged.announcementText),
     aboutContent: replaceCuttackWithKataka(merged.aboutContent),

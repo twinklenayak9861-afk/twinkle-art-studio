@@ -216,8 +216,12 @@ export const OwnerDashboardPage: React.FC = () => {
     if (document.fonts?.ready) {
       await document.fonts.ready;
     }
+    const isLegacyDefaultLogo =
+      !settings.logoUrl ||
+      settings.logoUrl === '/assets/twinkle-logo.png' ||
+      settings.logoUrl === '/assets/aistudio/WhatsApp_Image_2026-12-17_at_00.53.27_cbd0333b.jpeg';
     const [logoImg, qrImg] = await Promise.all([
-      loadCanvasImage(settings.logoUrl || '/assets/twinkle-logo.png'),
+      loadCanvasImage(isLegacyDefaultLogo ? '/assets/tas-logo-white-gold.svg' : settings.logoUrl),
       loadCanvasImage('/api/qr'),
     ]);
 
@@ -261,18 +265,18 @@ export const OwnerDashboardPage: React.FC = () => {
       ctx.fill();
     }
 
-    // Studio Circular Seal Logo
-    ctx.save();
-    ctx.beginPath();
-    ctx.arc(W / 2, 134, 68, 0, Math.PI * 2);
-    ctx.fillStyle = '#F7F2E8';
-    ctx.fill();
-    ctx.lineWidth = 4;
-    ctx.strokeStyle = '#B99A54';
-    ctx.stroke();
-    ctx.clip();
-    ctx.drawImage(logoImg, W / 2 - 61, 134 - 61, 122, 122);
-    ctx.restore();
+    // Studio White & Gold Logo blended directly on Royal Green
+    const logoBoxW = 200;
+    const logoBoxH = 142;
+    const logoBoxY = 66;
+    const imgRatio = logoImg.width && logoImg.height ? logoImg.width / logoImg.height : 224 / 164;
+    let drawW = logoBoxW;
+    let drawH = drawW / imgRatio;
+    if (drawH > logoBoxH) {
+      drawH = logoBoxH;
+      drawW = drawH * imgRatio;
+    }
+    ctx.drawImage(logoImg, W / 2 - drawW / 2, logoBoxY + logoBoxH / 2 - drawH / 2, drawW, drawH);
 
     ctx.textAlign = 'center';
     ctx.fillStyle = '#F7F2E8';
@@ -3531,14 +3535,14 @@ export const OwnerDashboardPage: React.FC = () => {
 
                 <div className="p-3 bg-[#F7F2E8]/60 border border-[#B99A54]/40 rounded-lg space-y-2">
                   <p className="text-xs font-semibold text-[#214B38]">
-                    Studio Logo (Circular TAS Seal by default)
+                    Studio Logo (White &amp; Gold TAS Monogram by default)
                   </p>
                   <div className="flex flex-wrap items-center gap-3">
                     {contentDraft.logoUrl && (
                       <img
                         src={contentDraft.logoUrl}
                         alt="Logo preview"
-                        className="w-14 h-14 rounded-full object-cover border border-[#B99A54] bg-white shrink-0"
+                        className="w-16 h-12 rounded-xl object-contain border border-[#B99A54] bg-[#214B38] p-1 shrink-0"
                       />
                     )}
                     <label className="inline-flex items-center gap-2 px-3 py-1.5 bg-white border border-[#B99A54] rounded text-xs font-medium cursor-pointer">
